@@ -273,6 +273,22 @@ Optional (omitted from `node.toml` unless set):
   ordered fallback chain use `decdn_cache_origins` (a list of the same per-kind
   dicts) instead — the two forms are mutually exclusive upstream and the role
   fails loud if both are set.
+- `decdn_cache_origin_namespaces` — **required whenever an origin is configured**:
+  the namespace ids the origin root serves, a non-empty list of distinct positive
+  integers (e.g. `[1]`), rendered as `namespaces = [..]` on the origin entry. The
+  daemon refuses to load an origin entry without it, so the role fails the play when
+  `decdn_cache_origin_kind` is set and this list is empty or malformed. A miss in
+  namespace `0` tries every root; a miss in namespace `N` tries only the roots that
+  list `N`. The node also attests in these namespaces. In the `decdn_cache_origins`
+  form, each entry carries its own `namespaces` key with the same rules
+  (`{kind: fs, path: /srv/content, namespaces: [1]}`).
+- **Origin store layout.** An origin root is an in-place index: the publisher's
+  files stay at their own paths, and one `.decdn/{hh}/{H}.meta` per blob holds its
+  size, size proof, source paths and bao outboard. `decdn origin index <root>`
+  writes that index. A root in the older `{hh}/{H}` + `.obao4` + `.sizeproof`
+  layout does not serve: re-index it with `decdn origin index <root>` before nodes
+  on a binary with the in-place index (decdn/decdn#3038) are rolled onto it. This
+  applies to the testnet origin stores.
 - `decdn_extra_env` — extra `KEY: value` pairs appended to the 0600
   `/etc/decdn/decdn.env` **when the role authors that file** (i.e. `decdn_rpc_url`
   is set). With a host-provisioned env file the role rejects it rather than

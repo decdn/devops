@@ -182,7 +182,8 @@
           # [cache.origin] is a nested table (3 levels), so check it separately from
           # the flat two-level `want` lookups above. Mirrors converge.yml's fs origin.
           origin = d.get("cache", {}).get("origin", {})
-          if origin.get("kind") != "fs" or origin.get("path") != "/var/lib/decdn/origin":
+          if (origin.get("kind") != "fs" or origin.get("path") != "/var/lib/decdn/origin"
+                  or origin.get("namespaces") != [1, 7]):
               print("node.toml [cache.origin] mismatch (got):", origin, file=sys.stderr)
               sys.exit(1)
           # Operator-facing tuning knobs (#29 + siblings), set in converge.yml. Assert

@@ -1907,6 +1907,9 @@ if command -v cloud-init >/dev/null; then
   ci_variant "an s3 origin without a region" 'an origin of kind s3 needs decdn_cache_origin_s3_bucket and decdn_cache_origin_s3_region' 's/^(\s*)decdn_cache_origin_kind: http$/\1decdn_cache_origin_kind: s3\n\1decdn_cache_origin_s3_bucket: b/' "$sponsorud"
   ci_variant "an empty origin in the list" 'decdn_cache_origins[0] needs a kind of http, fs or s3' '/^\s*decdn_cache_origin_url:/d; s/^(\s*)decdn_cache_origin_kind: http$/\1decdn_cache_origins: [{}]/' "$sponsorud"
   ci_variant "a list origin without its path" 'decdn_cache_origins[0] (fs) needs path' '/^\s*decdn_cache_origin_url:/d; s/^(\s*)decdn_cache_origin_kind: http$/\1decdn_cache_origins: [{kind: fs}]/' "$sponsorud"
+  ci_variant "an origin without namespaces" 'decdn_cache_origin_namespaces must be a non-empty list' '/^\s*decdn_cache_origin_namespaces:/d' "$sponsorud"
+  ci_variant "an origin with namespace 0" 'decdn_cache_origin_namespaces must be a non-empty list' 's/^(\s*)decdn_cache_origin_namespaces: \[CHANGE_ME\](.*)$/\1decdn_cache_origin_namespaces: [0]\2/' "$sponsorud"
+  ci_variant "a list origin without namespaces" 'decdn_cache_origins[0] needs namespaces' '/^\s*decdn_cache_origin_url:/d; s/^(\s*)decdn_cache_origin_kind: http$/\1decdn_cache_origins: [{kind: fs, path: \/srv}]/' "$sponsorud"
   # The sponsord_* groups and host vars outrank decdn_origin_nodes.vars, so the backend
   # the lint checks there must be the only one.
   ci_variant "an origin backend emptied in sponsord_hosts" 'set decdn_cache_origin_kind only in decdn_origin_nodes.vars' "s#$spnet#&\\n\\1decdn_cache_origin_kind: \"\"#" "$sponsorud"

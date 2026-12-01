@@ -317,8 +317,16 @@ decdn_relay_foreign_namespaces: ""               # bool
 # the [cache.origin] table is omitted: a cache node, which fills a miss from other
 # nodes (node-to-node pull-through above) and fails it NoOrigin when none has it.
 # Pick ONE kind and set that kind's fields; the others are ignored.
+# The root is an in-place origin store: the publisher's files at their own paths plus
+# one .decdn/{hh}/{H}.meta per blob, written by `decdn origin index <root>`. A root
+# serves only once it is indexed.
 decdn_cache_origin_kind: ""             # "" (omit) | http | fs | s3
-decdn_cache_origin_url: ""              # http: base URL (blobs served at {url}/{blake3_hex})
+# REQUIRED with any kind: the positive namespace ids this root serves, rendered as
+# `namespaces = [..]`. A miss in namespace 0 tries every root; a miss in namespace N
+# tries only the roots listing N. The node also attests in these namespaces. Must be
+# a non-empty list of distinct positive integers, e.g. [1].
+decdn_cache_origin_namespaces: []
+decdn_cache_origin_url: ""              # http: base URL (objects fetched as {url}/{key})
 decdn_cache_origin_decompress: ""       # http, optional: "auto" (default) | "strict"
 decdn_cache_origin_path: ""             # fs: filesystem root
 decdn_cache_origin_s3_bucket: ""        # s3: bucket name
@@ -333,7 +341,9 @@ decdn_cache_origin_s3_prefix: ""        # s3, optional: key prefix prepended to 
 decdn_cache_origin_s3_use_default_chain: false
 decdn_cache_origin_s3_profile: ""       # s3, optional: ~/.aws/credentials profile override
 # Ordered multi-origin fallback (#284). A list of dicts using the same per-kind keys
-# as the scalars above (kind/url/decompress, kind/path, kind/bucket/region/...).
+# as the scalars above (kind/url/decompress, kind/path, kind/bucket/region/...), and
+# each entry carries its own REQUIRED `namespaces` list (same rules as
+# decdn_cache_origin_namespaces), e.g. {kind: fs, path: /srv/content, namespaces: [1]}.
 # Mutually exclusive with decdn_cache_origin_kind: when this is non-empty the role
 # emits [[cache.origins]] and ignores the scalar form. Empty list => scalar form.
 decdn_cache_origins: []

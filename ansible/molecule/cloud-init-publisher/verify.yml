@@ -100,7 +100,7 @@
           - checkout_head.content | b64decode | trim == tag_sha.content | b64decode | trim
           - stamps.results | map(attribute='content') | map('b64decode') | map('trim') | unique
             == ['0.0.0-molecule-stub']
-          - "origin == {'kind': 'http', 'url': 'https://content.example.invalid/'}"
+          - "origin == {'kind': 'http', 'namespaces': [1], 'url': 'https://content.example.invalid/'}"
           - api_token.stat.exists
           - api_token.stat.mode == '0600'
           - running == services
