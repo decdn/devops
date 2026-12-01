@@ -635,6 +635,28 @@
       nodes).
   when: decdn_cache_origin_kind | length > 0
 
+# The daemon refuses to load an origin entry without `namespaces`, or with an empty
+# list, a 0 or a repeated id. Catch each here with the variable's name in the message.
+- name: Require the namespaces a single cache origin serves
+  ansible.builtin.assert:
+    that:
+      - decdn_cache_origin_namespaces is sequence
+      - decdn_cache_origin_namespaces is not string
+      - decdn_cache_origin_namespaces | length > 0
+      - >-
+        decdn_cache_origin_namespaces | select('integer') | select('gt', 0) | list | length
+        == decdn_cache_origin_namespaces | length
+      - decdn_cache_origin_namespaces | unique | length == decdn_cache_origin_namespaces | length
+    fail_msg: >-
+      decdn_cache_origin_kind is {{ decdn_cache_origin_kind }}, so
+      decdn_cache_origin_namespaces must list the namespace ids this origin root
+      serves: a non-empty list of distinct positive integers, e.g. [1]. The daemon
+      refuses to start an origin entry without it. Got
+      {{ decdn_cache_origin_namespaces }}.
+  when:
+    - decdn_cache_origins | length == 0
+    - decdn_cache_origin_kind | length > 0
+
 # The inverse gate. Every decdn_cache_origin_* default is "", and the validator
 # above is skipped when the kind is empty — so setting a payload and forgetting the
 # kind renders NO [cache.origin] table, produces no assert, no diff line and a
@@ -657,6 +679,7 @@
          or (decdn_cache_origin_s3_prefix | length > 0)
          or (decdn_cache_origin_decompress | length > 0)
          or (decdn_cache_origin_s3_profile | length > 0)
+         or (decdn_cache_origin_namespaces | length > 0)
          or decdn_cache_origin_s3_use_default_chain | bool)
 
 # Same per-kind contract for the [[cache.origins]] list form. Entries are dicts, so
@@ -674,6 +697,12 @@
         or (item.bucket | default('') | length > 0 and item.region | default('') | length > 0)
       - item.decompress | default('') in ["", "auto", "strict"]
       - item.path_style is not defined or item.path_style is boolean
+      # namespaces: required, same rules as decdn_cache_origin_namespaces.
+      - item.namespaces is defined
+      - item.namespaces is sequence and item.namespaces is not string
+      - item.namespaces | length > 0
+      - item.namespaces | select('integer') | select('gt', 0) | list | length == item.namespaces | length
+      - item.namespaces | unique | length == item.namespaces | length
       # The template renders a FIXED field list per kind, so any other key is
       # silently dropped — `path_stile: true` would leave the node talking to
       # MinIO in virtual-host mode with nothing in the diff to show for it.
@@ -681,8 +710,9 @@
       - item.keys() | list | difference(decdn_origin_keys[item.kind]) | length == 0
     fail_msg: >-
       decdn_cache_origins[{{ ansible_loop.index0 }}] is not a valid origin: each entry
-      needs kind http|fs|s3 plus that kind's required fields — http: url;
-      fs: path; s3: bucket + region. Optional decompress must be auto|strict and
+      needs kind http|fs|s3, namespaces (a non-empty list of distinct positive
+      integers naming the namespaces the root serves, e.g. [1]), plus that kind's
+      required fields — http: url; fs: path; s3: bucket + region. Optional decompress must be auto|strict and
       path_style must be a real boolean, and no key outside
       {{ decdn_origin_keys[item.kind | default('http')] | join(', ') }} (unknown keys
       are silently dropped by the template). Got {{ item }}.
@@ -691,9 +721,9 @@
     # is absent on purpose: the template only renders the credentials sub-table for
     # the single-origin form, so accepting it here would silently drop it.
     decdn_origin_keys:
-      http: [kind, url, decompress]
-      fs: [kind, path]
-      s3: [kind, bucket, region, endpoint_url, path_style, prefix, decompress]
+      http: [kind, namespaces, url, decompress]
+      fs: [kind, namespaces, path]
+      s3: [kind, namespaces, bucket, region, endpoint_url, path_style, prefix, decompress]
   loop: "{{ decdn_cache_origins }}"
   loop_control:
     label: "{{ item.kind | default('?') }}"

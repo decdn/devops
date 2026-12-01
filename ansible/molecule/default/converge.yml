@@ -47,6 +47,7 @@
     # (#28) — /var/lib/decdn/origin does not pre-exist, so the run genuinely creates
     # it (verify.yml asserts owner/group/mode). Keep in sync with verify.yml.
     decdn_cache_origin_kind: "fs"
+    decdn_cache_origin_namespaces: [1, 7]
     decdn_cache_origin_path: "/var/lib/decdn/origin"
     # Operator-facing tuning knobs (#29 + siblings): exercise the new emission +
     # validation. Chosen to cover the forms a naive template would get wrong — an

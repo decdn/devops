@@ -25,6 +25,7 @@
     # REQUIRED upstream (ADR 011/031) — the role asserts it with the other three.
     decdn_content_blacklist_address: "0x4444444444444444444444444444444444444444"
     decdn_cache_origin_kind: "http"
+    decdn_cache_origin_namespaces: [1]
     decdn_cache_origin_url: "https://origin.example.invalid/"
   roles:
     - role: decdn_node

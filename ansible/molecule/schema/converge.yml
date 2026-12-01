@@ -117,6 +117,7 @@
     # credential sub-table. The mutually-exclusive [[cache.origins]] form is
     # covered by the second play below, which re-renders to a different path.
     decdn_cache_origin_kind: "s3"
+    decdn_cache_origin_namespaces: [1]
     decdn_cache_origin_s3_bucket: "decdn-blobs"
     decdn_cache_origin_s3_region: "us-east-1"
     decdn_cache_origin_s3_endpoint_url: "https://acct.r2.cloudflarestorage.invalid"
@@ -183,9 +184,9 @@
     # Empty, so the scalar form is suppressed and the list form renders.
     decdn_cache_origin_kind: ""
     decdn_cache_origins:
-      - {kind: "http", url: "https://primary.example.invalid/", decompress: "strict"}
-      - {kind: "fs", path: "/var/lib/decdn/origin"}
-      - {kind: "s3", bucket: "mirror-blobs", region: "eu-west-1", path_style: false,
+      - {kind: "http", namespaces: [1], url: "https://primary.example.invalid/", decompress: "strict"}
+      - {kind: "fs", namespaces: [1, 2], path: "/var/lib/decdn/origin"}
+      - {kind: "s3", namespaces: [2], bucket: "mirror-blobs", region: "eu-west-1", path_style: false,
          endpoint_url: "https://acct.b2.example.invalid", prefix: "blobs/"}
   roles:
     - role: decdn_node

@@ -284,6 +284,7 @@ half_open_max_calls = {{ decdn_circuit_breaker_half_open_max_calls | int }}
 {% elif decdn_cache_origin_kind | length > 0 %}
 {% set _origins = [{
      "kind": decdn_cache_origin_kind,
+     "namespaces": decdn_cache_origin_namespaces,
      "url": decdn_cache_origin_url,
      "decompress": decdn_cache_origin_decompress,
      "path": decdn_cache_origin_path,
@@ -300,6 +301,7 @@ half_open_max_calls = {{ decdn_circuit_breaker_half_open_max_calls | int }}
 
 {{ '[[cache.origins]]' if _multi else '[cache.origin]' }}
 kind = "{{ o.kind }}"
+namespaces = [{{ o.namespaces | map('int') | join(', ') }}]
 {% if o.kind == 'http' %}
 url = "{{ o.url }}"
 {% if o.decompress | default('', true) | length > 0 %}
