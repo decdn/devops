@@ -643,6 +643,8 @@
       - decdn_cache_origin_namespaces is sequence
       - decdn_cache_origin_namespaces is not string
       - decdn_cache_origin_namespaces | length > 0
+      # A boolean is not an id, though Python counts it as an int.
+      - decdn_cache_origin_namespaces | select('boolean') | list | length == 0
       - >-
         decdn_cache_origin_namespaces | select('integer') | select('gt', 0) | list | length
         == decdn_cache_origin_namespaces | length
@@ -701,6 +703,7 @@
       - item.namespaces is defined
       - item.namespaces is sequence and item.namespaces is not string
       - item.namespaces | length > 0
+      - item.namespaces | select('boolean') | list | length == 0
       - item.namespaces | select('integer') | select('gt', 0) | list | length == item.namespaces | length
       - item.namespaces | unique | length == item.namespaces | length
       # The template renders a FIXED field list per kind, so any other key is
