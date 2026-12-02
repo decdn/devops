@@ -2,9 +2,9 @@
 # The certificate nginx serves for <domain> and *.<domain>. A wildcard needs ACME
 # DNS-01, which lego answers through the operator's DNS provider; nothing listens
 # for it, so tcp/80 only carries the https redirect. One wildcard level covers the
-# bare host, <hash32>.<domain> and <ns>.<domain>. No certificate covers
-# <ns>.<hash32>.<domain> (a wildcard matches one label), so the gateway's `?ns=`
-# redirect to that form fails TLS: see the README's known limitation.
+# bare host and every host the gateway answers under it: <hash32>.<domain>,
+# <ns>-<hash32>.<domain> (where the gateway's `?ns=` redirect lands) and
+# <ns>.<domain>.
 
 - name: Name the certificate files
   ansible.builtin.set_fact:

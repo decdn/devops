@@ -7,6 +7,7 @@ your own. Any browser, or the [TypeScript SDK], fetches `decdn:` content through
 |------|--------|
 | `<domain>` | `GET /<hash>[/<path>]`: a blob streams, a bundle redirects to its site; `PUT /_pointer` |
 | `<hash32>.<domain>` | the bundle with that manifest hash, as a website |
+| `<ns>-<hash32>.<domain>` | the same, with namespace routing hint `<ns>` (where `GET /<hash>?ns=<ns>` redirects) |
 | `<ns>.<domain>` | the bundle namespace `<ns>`'s owner pointed at, as a website |
 
 The gateway pays for every request from **its own pool**, funded by its own
@@ -117,13 +118,6 @@ client address: the gateway budgets owner lookups globally and reads no
 5. **The host to itself on tcp/80 and tcp/443.** `playbooks/decdn_gateway.yml`
    refuses a host that is also a sponsord-onramp, an iroh relay or an iroh DNS
    server, which all want 443. A deCDN node on the same host is fine.
-
-## Known limitation: namespace-hint hosts
-
-The gateway redirects `GET /<hash>?ns=<id>` to `<ns>.<hash32>.<domain>`. A wildcard
-certificate covers one label, so `*.<domain>` does not cover that host, and a
-browser following such a link gets a certificate error. The other host forms are
-unaffected. The fix belongs upstream: decdn/decdn#2784 asks for a single-label hint.
 
 ## Variables
 

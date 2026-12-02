@@ -706,9 +706,9 @@ iroh ones ([Security notes](#security-notes)).
    [nginx site](../ansible/roles/decdn_gateway/templates/decdn-gateway.nginx.j2) is
    a complete example, and its
    [certificate unit](../ansible/roles/decdn_gateway/templates/decdn-gateway-certs.service.j2)
-   shows the lego command for the wildcard over ACME DNS-01. A wildcard covers one
-   label, so the `?ns=` redirect's `<ns>.<hash32>.<domain>` has no certificate
-   (decdn/decdn#2784).
+   shows the lego command for the wildcard over ACME DNS-01. Every host the gateway
+   answers is one label under `<domain>`, the `?ns=` redirect's
+   `<ns>-<hash32>.<domain>` included, so the wildcard covers them all.
 
 4. **Start it:**
 
