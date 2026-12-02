@@ -258,10 +258,9 @@ boundaries or exists nowhere else.
   onramp's single-name certificate is the same lego over HTTP-01 (webroot, no DNS
   credentials): its `sponsord_onramp_lego_*` pin must equal `decdn_gateway_lego_*`
   (`make test-scripts` checks). Each role refuses nginx sites it did not enable, so
-  the gateway and the onramp need separate hosts. Stock nginx cannot issue on
-  demand, so the hint host `<ns>.<hash32>.<domain>`, which the gateway's `?ns=`
-  redirect produces, has no certificate: decdn/decdn#2784 asks upstream for a
-  single-label form.
+  the gateway and the onramp need separate hosts. Every host the gateway answers
+  is one label under `<domain>`, the `?ns=` redirect's hint host
+  `<ns>-<hash32>.<domain>` included, so the one wildcard covers them all.
 - The site adds no header: the gateway sets its own CORS (a second
   `Access-Control-Allow-Origin` breaks browsers), routes on the exact `Host`, and reads
   no `X-Forwarded-*`. Per-client limits are nginx's: `limit_req` on `PUT /_pointer`,

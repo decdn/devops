@@ -134,8 +134,8 @@ Before the first deploy:
 - **Public Suffix List.** Register `<domain>` on the PSL, so each bundle's site keeps
   its own cookies. Inclusion takes weeks, so start early.
 
-A wildcard covers one label, so the namespace-hint host the gateway's `?ns=`
-redirect produces, `<ns>.<hash32>.<domain>`, has no certificate (decdn/decdn#2784).
+The wildcard covers every host the gateway answers, since each is one label under
+`<domain>`, the `?ns=` redirect's `<ns>-<hash32>.<domain>` included.
 The gateway needs tcp/80 and tcp/443 to itself: `decdn_gateway_hosts` refuses a
 sponsord-onramp, relay or DNS server host, but a node beside it is fine. The role's
 README has the variables:
