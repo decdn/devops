@@ -539,21 +539,22 @@ which runs as `decdn` with `/etc/decdn/decdn.env` and adds `--config`, `--rpc-ur
 
 ```bash
 # Guided path: pre-flight checks (clock skew, gas, balances), key generation,
-# bond and registration, ending in a readiness summary. Thin orchestration over
-# `key-gen` / `node bond` / `node register` — it submits no transaction they do
-# not. (The exit path below is NOT part of setup.)
+# capacity declaration, deposit and registration, ending in a readiness summary.
+# Thin orchestration over `key-gen` / `node declare` / `node deposit fund` /
+# `node register`; it submits no transaction they do not. (The exit path below is NOT part of setup.)
 decdn_chain setup --mbps 100 --region US \
   --multiaddr /ip4/<public-ip>/udp/4433/quic-v1 --yes --accept-terms
 
 # Or drive the primitives directly:
-decdn_chain node bond --mbps 100   # CapacityBond.bond + declareMbps (idempotent:
-                                   # tops up only the shortfall, so a re-run after a
-                                   # partial failure converges rather than over-bonding)
+decdn_chain node declare --mbps 100  # OperatorRegistry.declareMbps (skips the
+                                     # transaction when already declared)
+decdn_chain node deposit fund        # OperatorRegistry.fund: 26 epochs of burn at
+                                     # the declared capacity by default
 decdn_chain node register --region US \
   --multiaddr /ip4/<public-ip>/udp/4433/quic-v1 \
-  --accept-terms                   # CapacityBond.registerNode — builds the EIP-712
-                                   # binding + ed25519 ownership signatures locally.
-                                   # --region is REQUIRED (no default).
+  --accept-terms                     # OperatorRegistry.registerNode: the operator
+                                     # address claims this node key's NodeId.
+                                     # --region is REQUIRED (no default).
 ```
 
 On a dual-stack host, add `--multiaddr /ip6/<public-ipv6>/udp/4433/quic-v1` as well.
