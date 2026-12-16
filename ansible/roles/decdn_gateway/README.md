@@ -30,6 +30,7 @@ client address: the gateway budgets owner lookups globally and reads no
 
 - **Validates every input** before it changes the host:
   - the domain;
+  - the region;
   - both listeners on loopback;
   - the allowances in upstream's byte-size syntax;
   - the chain;
@@ -50,8 +51,10 @@ client address: the gateway budgets owner lookups globally and reads no
     password `/etc/decdn-gateway/keystore.password`, both 0600. Set
     `decdn_gateway_generate_keystore: true` to have the role mint a fresh wallet when
     neither exists.
-  - **Chain settings** (the RPC URL included) go in the 0600
-    `/etc/decdn-gateway/gateway.toml`, never on the command line.
+  - **Region and chain settings** (the RPC URL included) go in the 0600
+    `/etc/decdn-gateway/gateway.toml`, never on the command line. The gateway
+    follows the notice lists of its region (`[identity] region`) in the chain's
+    ContentBlacklist and answers 451 for a listed blob.
   - **State:** the pool store and the namespace pointers live under
     `/var/lib/decdn-gateway/gateway`.
   - **Unit:** hardened, with `KillSignal=SIGINT`. The gateway settles its pulls in
@@ -133,6 +136,7 @@ a deploy sets:
 | Variable | Default | |
 |----------|---------|---|
 | `decdn_gateway_domain` | `""` | **Required.** The domain, without a scheme. |
+| `decdn_gateway_region` | the node's `decdn_region` | **Required.** Where the gateway runs, ISO 3166-1 alpha-2 (`DE`). A public gateway follows that region's notice lists and does not start without one. |
 | `decdn_gateway_rpc_url` | `""` | **Required.** The JSON-RPC endpoint; may hold an API key, so set it in the git-ignored `host_vars/<host>/secret.yml`. |
 | `decdn_gateway_acme_email` | `""` | **Required** for `acme`. The ACME account contact. |
 | `decdn_gateway_acme_dns_provider` | `""` | **Required** for `acme`. The lego provider code. |

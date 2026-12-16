@@ -670,18 +670,23 @@ iroh ones ([Security notes](#security-notes)).
 1. **Prepare the host:**
 
    ```bash
-   sudo compose/decdn-compose init gateway --gateway-domain gateway.example.org
+   sudo compose/decdn-compose init gateway --gateway-domain gateway.example.org --region DE
    ```
 
    This creates the `decdn-gateway` account, `/var/lib/decdn-gateway` and
    `/etc/decdn-gateway`, generates the wallet's password and **the gateway's own
    wallet** (`decdn key-gen`, from the node image; it prints the eth address), writes
-   `/etc/decdn-gateway/gateway.toml` with the chain's contract addresses
+   `/etc/decdn-gateway/gateway.toml` with the region and the chain's contract addresses
    (`--chain`, from this repo's
    [generated mirror](../ansible/roles/decdn_gateway/vars/main/networks.yml)), and
    installs [`decdn-gateway.env.example`](decdn-gateway.env.example) to
    `/etc/decdn-gateway/gateway.env`. The gateway runs on the node image's `decdn`, so
    `.env` needs `DECDN_IMAGE_DIGEST` even on a host without a node.
+
+   The region (`--region`, ISO 3166-1 alpha-2) defaults to the node's on a host with
+   one. A public gateway follows that region's notice lists in the chain's
+   ContentBlacklist, answers 451 for a listed blob, and does not start without a
+   region: `check` names a `gateway.toml` that sets no `[identity] region`.
 
 2. **The RPC URL and the wallet.** Set `DECDN_GATEWAY_RPC_URL` in
    `/etc/decdn-gateway/gateway.env` (`sudoedit`); `gateway.toml` reads it as

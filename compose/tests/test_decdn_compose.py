@@ -1254,7 +1254,7 @@ class GatewayChecks(unittest.TestCase):
         self.assertEqual(seen[dc.DEFAULT_ENV_FILES["DECDN_GATEWAY_ENV_FILE"]], (0, True))
         self.assertEqual(seen[str(dc.GATEWAY_TOML)], (None, False))
 
-    def run_problems(self, env: dict[str, str], rendered: dict) -> list[str]:
+    def run_problems(self, env: dict[str, str], rendered: dict, region: str = "DE") -> list[str]:
         project = dc.Project({"COMPOSE_PROFILES": "gateway", "DECDN_GATEWAY_UID": "5", "DECDN_GATEWAY_GID": "5"} | env)
         with (
             mock.patch.object(dc, "file_problem", return_value=None),
@@ -1262,8 +1262,15 @@ class GatewayChecks(unittest.TestCase):
             mock.patch.object(dc.pwd, "getpwnam", side_effect=KeyError),
             mock.patch.object(Path, "exists", return_value=True),
             mock.patch.object(dc, "parse_env", return_value={}),
+            mock.patch.object(dc, "identity_region", return_value=region),
         ):
             return dc.problems(project, files_only=True)
+
+    def test_gateway_toml_needs_a_region(self) -> None:
+        for region, ok in (("", False), ("de", False), ("DEU", False), ("DE", True)):
+            with self.subTest(region=region):
+                found = self.run_problems({"DECDN_GATEWAY_DOMAIN": "gw.decdn.org"}, {}, region=region)
+                self.assertEqual(not any("[identity] region" in f for f in found), ok, found)
 
     def test_the_domain_and_rpc_url_are_required(self) -> None:
         for dom, ok in (("", False), ("gateway.example.org", False), ("Gw.Decdn.Org", False), ("gw.decdn.org", True)):
@@ -1286,8 +1293,9 @@ class GatewayChecks(unittest.TestCase):
 
 class GatewayInit(TmpDir):
     def test_gateway_toml_comes_from_the_mirror_and_holds_no_secret(self) -> None:
-        text = dc.render_gateway_toml("arbitrum-sepolia")
+        text = dc.render_gateway_toml("arbitrum-sepolia", "DE")
         prof = dc.network_profile("decdn_gateway", "arbitrum-sepolia")
+        self.assertTrue(text.split("\n[blockchain]\n")[0].endswith('[identity]\nregion = "DE"\n'), text)
         self.assertIn('rpc_url = "${DECDN_GATEWAY_RPC_URL}"\n', text)
         self.assertIn(f"chain_id = {prof['chain_id']}\n", text)
         self.assertIn(f'publisher_registry_address = "{prof["publisher_registry_address"]}"\n', text)
@@ -1316,7 +1324,41 @@ class GatewayInit(TmpDir):
 
     def test_an_unknown_chain_is_refused(self) -> None:
         with self.assertRaises(dc.Refused):
-            dc.render_gateway_toml("no-such-chain")
+            dc.render_gateway_toml("no-such-chain", "DE")
+
+    def test_a_missing_or_invalid_region_is_refused(self) -> None:
+        for region in ("", "de", "DEU", 'D"'):
+            with self.subTest(region=region), self.assertRaises(dc.Refused) as cm:
+                dc.render_gateway_toml("arbitrum-sepolia", region)
+            self.assertIn("ISO 3166-1 alpha-2", str(cm.exception))
+
+    def test_init_gateway_needs_a_region_without_a_node(self) -> None:
+        with (
+            mock.patch.object(dc, "require_root"),
+            mock.patch.object(dc, "GATEWAY_TOML", self.tmp / "gateway.toml"),
+            mock.patch.object(dc, "NODE_TOML", self.tmp / "node.toml"),
+            self.assertRaises(dc.Refused) as cm,
+        ):
+            dc.init(init_args(["gateway"], region=None, gateway_domain="gw.decdn.org"))
+        self.assertIn("init gateway needs --region", str(cm.exception))
+
+    def test_init_gateway_takes_the_nodes_region(self) -> None:
+        etc, var = self.tmp / "etc", self.tmp / "var"
+        node = self.tmp / "node.toml"
+        node.write_text('[identity]\ndata_dir = "/var/lib/decdn"\nregion = "FR"\n\n[cache.origin]\nregion = "us-east-1"\n')
+        project = dc.Project({"DECDN_GATEWAY_UID": str(os.getuid()), "DECDN_GATEWAY_GID": str(os.getgid())})
+        with (
+            mock.patch.object(dc, "ETC_GATEWAY", etc),
+            mock.patch.object(dc, "VAR_GATEWAY", var),
+            mock.patch.object(dc, "GATEWAY_PASSWORD", etc / "keystore.password"),
+            mock.patch.object(dc, "GATEWAY_KEYSTORE", var / "keystore.json"),
+            mock.patch.object(dc, "GATEWAY_TOML", etc / "gateway.toml"),
+            mock.patch.object(dc, "NODE_TOML", node),
+            mock.patch.object(dc, "decdn_cli"),
+            mock.patch.object(dc, "install_template"),
+        ):
+            dc.init_gateway(project, init_args(["gateway"], region=None, chain="arbitrum-sepolia"))
+            self.assertEqual(dc.identity_region(etc / "gateway.toml"), "FR")
 
     def test_key_gen_runs_as_the_account_without_the_nodes_mounts(self) -> None:
         etc, var = self.tmp / "etc", self.tmp / "var"
