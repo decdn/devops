@@ -168,6 +168,8 @@ ALLOY_REQUIRED = (
 # grafana_alloy role's low-cardinality charset (its preflight).
 ALLOY_IDENTITY = ("ALLOY_INSTANCE_ID", "ALLOY_REGION", "ALLOY_DEPLOYMENT_ENVIRONMENT")
 IDENTITY_RE = re.compile(r"[A-Za-z0-9._/-]{1,63}")
+# An ISO 3166-1 alpha-2 region code, as `--region` and the roles take it.
+REGION_RE = re.compile(r"[A-Z]{2}")
 ALLOY_READY = "http://127.0.0.1:12345/-/ready"
 ALLOY_COMPONENTS = "http://127.0.0.1:12345/api/v0/web/components"
 ALLOY_METRICS = "http://127.0.0.1:12345/metrics"
@@ -653,8 +655,13 @@ def init(args: argparse.Namespace) -> None:
             raise Refused("init origin needs --origin <https://… | s3://bucket | file:///path>")
         if {"node", "origin"} & set(wanted) and not args.region:
             raise Refused("init node/origin needs --region <ISO 3166-1 alpha-2, e.g. DE>")
-    if args.region and not re.fullmatch(r"[A-Z]{2}", args.region):
+    if args.region and not REGION_RE.fullmatch(args.region):
         raise Refused(f"--region {args.region!r} is not an ISO 3166-1 alpha-2 code (e.g. DE)")
+    if "gateway" in wanted and not GATEWAY_TOML.exists() and not (args.region or node_region()):
+        raise Refused(
+            "init gateway needs --region <ISO 3166-1 alpha-2, e.g. DE> on a host without a node: "
+            "a public gateway follows the notice lists of where it runs"
+        )
     if args.domain and not re.fullmatch(DOMAIN_RE, args.domain):
         raise Refused(f"--domain {args.domain!r} is not a lower-case DNS name")
     if args.gateway_domain and not re.fullmatch(DOMAIN_RE, args.gateway_domain):
@@ -776,20 +783,28 @@ def init_node(project: Project, args: argparse.Namespace, origin_url: str | None
     install_template("decdn.env.example", project.env_file("DECDN_ENV_FILE"), 0o600)
 
 
-def render_gateway_toml(chain: str) -> str:
-    """gateway.toml: the chain from the decdn_gateway role's mirror of upstream's
-    manifest, and the RPC URL from the 0600 env file, which the CLI expands at start
-    (blockchain.rpc_url takes `${VAR}`), so this file holds no secret."""
+def render_gateway_toml(chain: str, region: str) -> str:
+    """gateway.toml: the region whose notice lists the public gateway follows (it
+    does not start without one), the chain from the decdn_gateway role's mirror of
+    upstream's manifest, and the RPC URL from the 0600 env file, which the CLI
+    expands at start (blockchain.rpc_url takes `${VAR}`), so this file holds no
+    secret."""
+    if not REGION_RE.fullmatch(region or ""):
+        raise Refused(f"gateway region {region!r} is not an ISO 3166-1 alpha-2 code (e.g. DE): pass --region")
     prof = network_profile("decdn_gateway", chain)
     keys = ("chain_id", "payment_pool_address", "capacity_bond_address", "slash_judge_address",
             "publisher_registry_address")
     if not all(prof.get(k) for k in keys):
         raise Refused(f"--chain {chain!r} is not a chain the decdn_gateway role's networks mirror knows")
     lines = [
-        "# Written by decdn-compose init gateway. The chain the public gateway pays on and",
-        "# checks namespace owners against (the decdn_gateway role's mirror of upstream's",
-        "# deployment manifest). The RPC URL comes from DECDN_GATEWAY_RPC_URL in the 0600",
-        "# env file: the CLI expands it at start. An unknown key stops the gateway.",
+        "# Written by decdn-compose init gateway. The region whose notice lists the public",
+        "# gateway follows, and the chain it pays on and checks namespace owners against",
+        "# (the decdn_gateway role's mirror of upstream's deployment manifest). The RPC URL",
+        "# comes from DECDN_GATEWAY_RPC_URL in the 0600 env file: the CLI expands it at",
+        "# start. An unknown key stops the gateway.",
+        "[identity]",
+        f'region = "{region}"',
+        "",
         "[blockchain]",
         'rpc_url = "${DECDN_GATEWAY_RPC_URL}"',
         f"chain_id = {int(prof['chain_id'])}",
@@ -830,8 +845,9 @@ def init_gateway(project: Project, args: argparse.Namespace) -> None:
     if GATEWAY_TOML.exists():
         say(f"kept the existing {GATEWAY_TOML}")
     else:
-        write_atomic(GATEWAY_TOML, render_gateway_toml(args.chain), mode=0o644)
-        say(f"wrote {GATEWAY_TOML} ({args.chain})")
+        region = args.region or node_region()
+        write_atomic(GATEWAY_TOML, render_gateway_toml(args.chain, region), mode=0o644)
+        say(f"wrote {GATEWAY_TOML} ({args.chain}, region {region})")
     install_template("decdn-gateway.env.example", project.env_file("DECDN_GATEWAY_ENV_FILE"), 0o600)
 
 
@@ -1202,13 +1218,19 @@ def init_alloy(project: Project, args: argparse.Namespace) -> None:
         say(f"set {', '.join(f'{k}={v}' for k, v in updates.items())} in {DOTENV}")
 
 
+def identity_region(path: Path) -> str:
+    """The region a TOML file's [identity] table sets, verbatim; "" if none."""
+    if not path.exists():
+        return ""
+    ident = re.search(r"(?ms)^\[identity\]\n(.*?)(?=^\[|\Z)", path.read_text())
+    m = re.search(r'(?m)^region\s*=\s*"([^"]*)"', ident[1]) if ident else None
+    return m[1] if m else ""
+
+
 def node_region() -> str:
     """The region node.toml's [identity] sets, if any."""
-    if not NODE_TOML.exists():
-        return ""
-    ident = re.search(r"(?ms)^\[identity\]\n(.*?)(?=^\[|\Z)", NODE_TOML.read_text())
-    m = re.search(r'(?m)^region\s*=\s*"([^"]*)"', ident[1]) if ident else None
-    return m[1] if m and IDENTITY_RE.fullmatch(m[1]) else ""
+    region = identity_region(NODE_TOML)
+    return region if IDENTITY_RE.fullmatch(region) else ""
 
 
 def next_steps(wanted: list[str], project: Project) -> str:
@@ -1392,7 +1414,13 @@ def problems(project: Project, files_only: bool = False) -> list[str]:
         uid = uid_of("DECDN_GATEWAY", "decdn-gateway")
         out += filter(None, [file_problem(GATEWAY_PASSWORD, uid, what="`init gateway`")])
         out += filter(None, [file_problem(GATEWAY_KEYSTORE, uid, what="the gateway's wallet; `init gateway`")])
-        out += filter(None, [file_problem(GATEWAY_TOML, None, private=False, what="`init gateway`")])
+        gw_toml = file_problem(GATEWAY_TOML, None, private=False, what="`init gateway`")
+        out += filter(None, [gw_toml])
+        if not gw_toml and not REGION_RE.fullmatch(identity_region(GATEWAY_TOML)):
+            out.append(
+                f'{GATEWAY_TOML}: set [identity] region = "<ISO 3166-1 alpha-2, e.g. DE>": a public '
+                "gateway follows the notice lists of where it runs and does not start without one"
+            )
         gw_env = project.env_file("DECDN_GATEWAY_ENV_FILE")
         out += filter(None, [file_problem(gw_env, 0, nonempty=False)])
         out += env_problems(gw_env, values("decdn-gateway", gw_env), ["DECDN_GATEWAY_RPC_URL"], "the RPC endpoint")
@@ -2666,7 +2694,9 @@ def parser() -> argparse.ArgumentParser:
     p = sub.add_parser("init", help="set up the host for one or more profiles")
     p.add_argument("profiles", nargs="+", metavar="PROFILE", help=", ".join(PROFILES))
     p.add_argument(
-        "--region", help="node/origin: the node's ISO 3166-1 alpha-2 region, e.g. DE (alloy: its region label)"
+        "--region",
+        help="node/origin: the node's ISO 3166-1 alpha-2 region, e.g. DE; gateway: the region whose notice "
+        "lists it follows (default: the node's); alloy: its region label",
     )
     p.add_argument(
         "--chain",

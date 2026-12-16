@@ -1,9 +1,13 @@
 # MANAGED BY the decdn_gateway role — do not edit by hand.
 #
-# The chain the public gateway pays on and checks namespace owners against. 0600,
-# owned by {{ decdn_gateway_user }}: the RPC URL may embed an API key. Every other
-# setting is on the unit's command line. Keys outside this file take the CLI's
-# defaults; an unknown key stops the gateway at startup.
+# The region whose notice lists the public gateway follows, and the chain it pays on
+# and checks namespace owners against. 0600, owned by {{ decdn_gateway_user }}: the
+# RPC URL may embed an API key. Every other setting is on the unit's command line.
+# Keys outside this file take the CLI's defaults; an unknown key stops the gateway
+# at startup.
+[identity]
+region = {{ decdn_gateway_region | to_json }}
+
 [blockchain]
 rpc_url = {{ decdn_gateway_rpc_url | to_json }}
 chain_id = {{ decdn_gateway_chain_id | int }}

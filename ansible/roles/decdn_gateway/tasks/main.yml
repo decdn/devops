@@ -61,6 +61,19 @@
       a scheme or a path, e.g. gateway.example.org (got "{{ decdn_gateway_domain }}").
       <domain> and *.<domain> must resolve to this host.
 
+# A public gateway follows the notice lists of its region and does not start without
+# one (decdn ADR 011 § Gateways); this says so before anything is installed.
+- name: Require the gateway's region
+  ansible.builtin.assert:
+    that:
+      - decdn_gateway_region is string
+      - decdn_gateway_region is match('^[A-Z]{2}$')
+    fail_msg: >-
+      decdn_gateway_region must be where the gateway runs, an ISO 3166-1 alpha-2 code
+      in capitals, e.g. DE (got "{{ decdn_gateway_region }}"). A public gateway
+      follows that region's notice lists and does not start without one. On a host
+      with a node it defaults to decdn_region.
+
 # AGENTS.md hard rule 2: the gateway's own listeners stay on loopback; nginx is the
 # public side. Upstream refuses a non-loopback metrics listener itself; this says why
 # before anything is installed.

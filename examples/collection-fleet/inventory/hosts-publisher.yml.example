@@ -99,3 +99,4 @@ decdn_nodes:
 #     gateway-1:
 #       ansible_host: REPLACE_WITH_GATEWAY_VPS_IP_OR_DNS
 #       decdn_gateway_domain: gateway.example.org
+#       decdn_gateway_region: DE        # ISO 3166-1 alpha-2; its notice lists apply

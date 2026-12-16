@@ -10,8 +10,9 @@ funded wallet or a chain:
   * `--config C gateway ...` -> enforce the startup contract the real gateway
     enforces, then serve until SIGINT:
       - the config file is readable, holds a [blockchain] section with rpc_url and
-        chain_id, and no key outside the set the role writes (upstream's
-        deny_unknown_fields);
+        chain_id and an [identity] region (a public gateway follows the regional
+        notice lists of where it runs), and no key outside the set the role writes
+        (upstream's deny_unknown_fields);
       - --public-url is an https origin with no path; --listen and
         --metrics-listen are loopback; --keystore and DECDN_KEYSTORE_PASSWORD_FILE
         are readable and non-empty; the allowances parse as upstream parses them;
@@ -50,7 +51,9 @@ BLOCKCHAIN_KEYS = {
     "rpc_url", "chain_id", "payment_pool_address", "capacity_bond_address",
     "slash_judge_address", "publisher_registry_address", "buyer_working_deposit_micro_usdc",
 }
-BYTES = re.compile(r"^[0-9]+([KMG]i?B?|B)?$", re.I)
+IDENTITY_KEYS = {"region"}
+REGION = re.compile(r"^[A-Z]{2}$")
+BYTES =re.compile(r"^[0-9]+([KMG]i?B?|B)?$", re.I)
 HASH32 = re.compile(r"^[a-z2-7]{52}$")
 NS = re.compile(r"^[1-9][0-9]*$")
 
@@ -110,8 +113,14 @@ def check_config(path):
             cfg = tomllib.load(f)
     except (OSError, tomllib.TOMLDecodeError) as e:
         die(f"--config {path}: {e}")
-    if set(cfg) != {"blockchain"}:
-        die(f"--config {path}: unknown section(s) {sorted(set(cfg) - {'blockchain'})}")
+    if set(cfg) - {"blockchain", "identity"} or "blockchain" not in cfg:
+        die(f"--config {path}: unknown section(s) {sorted(set(cfg) - {'blockchain', 'identity'})}")
+    identity = cfg.get("identity", {})
+    if set(identity) - IDENTITY_KEYS:
+        die(f"--config {path}: unknown field(s) {sorted(set(identity) - IDENTITY_KEYS)} in [identity]")
+    # A public gateway follows the regional notice lists of where it runs.
+    if not REGION.match(str(identity.get("region", ""))):
+        die(f"--config {path}: a public gateway needs identity.region, an ISO 3166-1 alpha-2 code")
     chain = cfg["blockchain"]
     unknown = set(chain) - BLOCKCHAIN_KEYS
     if unknown:
