@@ -696,7 +696,8 @@ iroh ones ([Security notes](#security-notes)).
    - pass `Host` through unchanged: the gateway routes by it;
    - add no CORS headers: the gateway sets its own, and a second
      `Access-Control-Allow-Origin` makes browsers refuse the answer;
-   - stream: no response buffering;
+   - stream: no response buffering, but do buffer the request body (nginx's
+     default), so that it reaches the gateway whole;
    - limit `PUT /_pointer` per client address: the gateway budgets owner lookups
      globally and reads no `X-Forwarded-*` header;
    - limit the requests in flight per client address: the gateway runs a fixed

@@ -80,9 +80,9 @@ server {
     proxy_http_version 1.1;
     proxy_set_header Host $host;
     proxy_set_header Connection "";
-    # Content streams as the gateway verifies it: no buffering either way.
+    # Content streams as the gateway verifies it, so answers are not buffered. A
+    # request body is (nginx's default): it reaches the gateway whole.
     proxy_buffering off;
-    proxy_request_buffering off;
     # A pull gives up after 120 s before its first byte; a slow stream between
     # chunks gets as long again.
     proxy_read_timeout 300s;

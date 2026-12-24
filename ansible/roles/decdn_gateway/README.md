@@ -54,8 +54,8 @@ client address: the gateway budgets owner lookups globally and reads no
     `/etc/decdn-gateway/gateway.toml`, never on the command line.
   - **State:** the pool store and the namespace pointers live under
     `/var/lib/decdn-gateway/gateway`.
-  - **Unit:** hardened, with `KillSignal=SIGINT`. The gateway settles its pulls in
-    flight only on SIGINT.
+  - **Unit:** hardened, with `KillSignal=SIGINT` and `LimitNOFILE=65536`. The
+    gateway settles its pulls in flight only on SIGINT.
 - **Restarts only when an input changed.** It records the sha256 of the config, the
   unit, the binary, the keystore and its password once the gateway answers `GET /`
   on loopback, and restarts when any differs. A restart forgives the day's allowance
@@ -77,7 +77,8 @@ client address: the gateway budgets owner lookups globally and reads no
   - Requests reach the gateway with their `Host` and nothing added. The gateway
     sets its own CORS headers, and a second `Access-Control-Allow-Origin` would make
     browsers refuse the answer.
-  - Streaming is unbuffered, and request bodies are capped at 64 KiB.
+  - Answers stream unbuffered. nginx takes in a whole request body, of at most
+    64 KiB, before it passes the request to the gateway.
   - `PUT /_pointer` is limited per client address (`decdn_gateway_pointer_rate`,
     `decdn_gateway_pointer_burst`). A client past the limit gets `429`.
   - Requests in flight are limited per client address on every path
