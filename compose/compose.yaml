@@ -385,6 +385,9 @@ services:
     # KillSignal); on SIGTERM it would die at once.
     stop_signal: SIGINT
     stop_grace_period: 30s
+    # One socket per request in flight: the unit's LimitNOFILE.
+    ulimits:
+      nofile: 65536
     # No healthcheck: the image has no HTTP client. `decdn-compose health` probes
     # http://127.0.0.1:8484/ from the host.
 

@@ -18,7 +18,7 @@ def allowed_keys: {
   "sponsord-onramp": (base_keys + ["depends_on", "secrets", "stop_grace_period"]),
   "iroh-relay": (base_keys + ["cap_add", "stop_grace_period", "ulimits"]),
   "iroh-dns-server": (base_keys + ["cap_add", "stop_grace_period", "ulimits"]),
-  "decdn-gateway": (base_keys + ["stop_grace_period", "tmpfs"]),
+  "decdn-gateway": (base_keys + ["stop_grace_period", "tmpfs", "ulimits"]),
   "alloy": (base_keys + ["group_add", "stop_grace_period"])
 };
 
@@ -170,6 +170,7 @@ def onramp_entrypoint: ["/bin/sh", "-c", "t=\"$${ONRAMP_GATE_TEMPLATE-}\"\nif [ 
     ($all["decdn-gateway"].environment.DECDN_KEYSTORE_PASSWORD_FILE // "") == "/etc/decdn-gateway/keystore.password"),
   check("decdn-gateway"; "no inline DECDN_KEYSTORE_PASSWORD";
     ($all["decdn-gateway"].environment // {}) | has("DECDN_KEYSTORE_PASSWORD") | not),
+  check("decdn-gateway"; "ulimits.nofile is 65536"; $all["decdn-gateway"].ulimits == {"nofile": 65536}),
 
   # The relay: the unit's ExecStart and nothing else (no `--dev`, which serves plain
   # http, and no entrypoint swap), its log level set (it logs only errors without

@@ -39,6 +39,8 @@ KillSignal=SIGINT
 TimeoutStopSec=30
 Restart=on-failure
 RestartSec=5
+# One socket per request in flight, beside the store's files and the QUIC endpoint.
+LimitNOFILE=65536
 
 # --- Hardening -------------------------------------------------------------
 # StateDirectory owns {{ decdn_gateway_home }} (the only writable path under

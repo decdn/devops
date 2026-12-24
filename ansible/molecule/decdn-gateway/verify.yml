@@ -54,13 +54,20 @@
           - not _r[9].exists
         fail_msg: "{{ _gw_files.results | map(attribute='stat') | map(attribute='mode', default='absent') | list }}"
 
-    - name: Read gateway.toml and the nginx site
+    - name: Read gateway.toml, the nginx site and the unit
       ansible.builtin.slurp:
         src: "{{ item }}"
       register: _gw_text
       loop:
         - /etc/decdn-gateway/gateway.toml
         - /etc/nginx/sites-available/decdn-gateway
+        - /etc/systemd/system/decdn-gateway.service
+
+    - name: Require the unit's open-files limit, and nginx to buffer request bodies
+      ansible.builtin.assert:
+        that:
+          - "'LimitNOFILE=65536' in (_gw_text.results[2].content | b64decode).splitlines()"
+          - "'proxy_request_buffering off' not in (_gw_text.results[1].content | b64decode)"
 
     - name: Require gateway.toml to carry the chain and the RPC URL
       vars:

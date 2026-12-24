@@ -1625,6 +1625,7 @@ variant "gateway other wallet"     "decdn-gateway: command is exactly the role's
 variant "gateway entrypoint swap"  "decdn-gateway: entrypoint is exactly [decdn]" "${gw} s#^(\s*)entrypoint: \[decdn\]#\1entrypoint: [/bin/sh, -c]#"
 variant "gateway writable config"  "decdn-gateway: mounts are exactly"            "${gw} {/target: \/etc\/decdn-gateway$/{n;s/read_only: true/read_only: false/}}"
 variant "gateway inline password"  "decdn-gateway: no inline DECDN_KEYSTORE_PASSWORD" "${gw} s/^(\s*)NO_COLOR: (.*)$/&\n\1DECDN_KEYSTORE_PASSWORD: x/"
+variant "gateway low fd limit"     "decdn-gateway: ulimits.nofile is 65536"       "${gw} s/^(\s*)nofile: 65536$/\1nofile: 1024/"
 variant "gateway always on"        "decdn-gateway: profiles are [gateway]"        "${gw} {/^    profiles: \[gateway\]$/d}"
 
 # alloy
