@@ -166,7 +166,8 @@ it removes that too ([iroh relay](#iroh-relay), [iroh DNS server](#iroh-dns-serv
 onramp as well, after checking for a held top-up
 ([sponsord](#sponsord-the-onboarding-sponsor)); the one confirmation prompt lists every
 service it covers. `-e decdn_decommission_purge_cache=true` also deletes the
-cache. It refuses to run on more than one host unless you raise
+cache; leave it off when the cache is a volume of its own, whose mount point the purge
+cannot remove, and wipe that volume yourself. It refuses to run on more than one host unless you raise
 `decdn_decommission_max_hosts`, and an unanswered confirmation prompt fails after
 `decdn_decommission_prompt_seconds` (300). Both entry points refuse a
 `decdn_cache_dir` that equals or encloses the identity, so a purge can never take the

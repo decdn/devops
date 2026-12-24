@@ -219,7 +219,8 @@ decdn_usdc_address: "{{ _decdn_profile.get('usdc_address', '') }}"
 decdn_cache_size_mb: 10240      # 10 GB
 # Free disk (MB) the eviction driver keeps unused on the cache_dir volume, defended
 # against ANY process, not just this cache (#1930). "" => daemon dflt 8192 (8 GiB);
-# 0 opts out of the disk clamp so only cache_size_mb binds.
+# 0 opts out of the disk clamp so only cache_size_mb binds; from the decdn release
+# after v0.3.1, a value below 2 GiB, 0 included, keeps 2 GiB.
 decdn_disk_headroom_mb: ""
 # Cap on the bytes the node HOLDS for one blob (decdn v0.2): a blob from this node's
 # own origin above it is refused (BlobTooLarge); a pull-through serves a range at any
@@ -457,6 +458,9 @@ decdn_keystore_password_file: /etc/decdn/keystore.password  # operator-provision
 # NOTE: the generated wallet is still UNFUNDED and UNSTAKED — funding the wallet plus
 # on-chain staking + registration (ADR 019 Phase 2) remain a manual operator step.
 decdn_node_generate_keystore: false
+# Best on a volume of its own, so a full cache cannot take the space of the payment
+# records in decdn_home. Mount that volume at this path rather than change the path:
+# the unit lets the daemon write only under /var/lib/decdn.
 decdn_cache_dir: /var/lib/decdn/cache
 decdn_bin: /usr/local/bin/decdn-node
 decdn_cli_bin: /usr/local/bin/decdn

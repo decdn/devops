@@ -140,7 +140,7 @@ networkPolicy:
   allowUnrestrictedMetrics: false
 
 # --- Storage ----------------------------------------------------------------
-# Holds the node identity and the cache. Size it above
+# Holds the node identity, the payment records and the cache. Size it well above
 # config.cache.cache_size_mb + cache.disk_headroom_mb (daemon default 8192 MiB).
 # Fixed at install: an upgrade cannot change it (README "Probes and lifecycle" has
 # the resize steps).

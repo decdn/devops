@@ -880,7 +880,7 @@
       },
       "title": "Node-side faults \u2014 every one of these costs a delivery",
       "type": "timeseries",
-      "description": "The first two are latent-bug reports, not degradation: the node's own byte accounting or encoder refused to proceed. Alert on > 0 and file it. Takedown terminations are correct behaviour, shown here so they are not mistaken for faults.",
+      "description": "The first two are latent-bug reports, not degradation: the node's own byte accounting or encoder refused to proceed. Alert on > 0 and file it. Takedown terminations are correct behaviour, shown here so they are not mistaken for faults. `ended on low disk` counts stalled streams the node ended to free space on an almost full cache volume (from the decdn release after v0.3.1).",
       "targets": [
         {
           "datasource": {
@@ -926,6 +926,15 @@
           "expr": "sum(rate(decdn_client_idle_close_total{deployment_environment=\"$env\",region=~\"$region\",instance=~\"$instance\"}[$__rate_interval]))",
           "refId": "E",
           "legendFormat": "idle close"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(rate(decdn_serve_stream_low_disk_stalled_total{deployment_environment=\"$env\",region=~\"$region\",instance=~\"$instance\"}[$__rate_interval]))",
+          "refId": "F",
+          "legendFormat": "ended on low disk"
         }
       ],
       "fieldConfig": {
@@ -3673,7 +3682,7 @@
       },
       "title": "Load-shed refusals by reason",
       "type": "timeseries",
-      "description": "New serves shed under overload, split by cause \u2014 each has a different remedy. `node at capacity` = concurrency above the high-water mark (add capacity / raise max_concurrent_serves_high). `egress saturated` = measured egress hit the budget (raise egress_budget_mbps / add bandwidth). `client at capacity` = one client held its fair share while pressured (fairness working as designed). Orthogonal to the hit/miss split in the Serve refusals panel.",
+      "description": "New serves shed under overload, split by cause \u2014 each has a different remedy. `node at capacity` = concurrency above the high-water mark (add capacity / raise max_concurrent_serves_high). `egress saturated` = measured egress hit the budget (raise egress_budget_mbps / add bandwidth). `client at capacity` = one client held its fair share while pressured (fairness working as designed). `low disk` = the cache volume has less than 2 GiB free, so cache misses are refused until space is back (free disk space, DecdnDiskLow; from the decdn release after v0.3.1). Orthogonal to the hit/miss split in the Serve refusals panel.",
       "targets": [
         {
           "datasource": {
@@ -3701,6 +3710,15 @@
           "expr": "sum(rate(decdn_load_shed_refused_client_at_capacity_total{deployment_environment=\"$env\",region=~\"$region\",instance=~\"$instance\"}[$__rate_interval]))",
           "refId": "C",
           "legendFormat": "client at capacity"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(rate(decdn_load_shed_refused_low_disk_total{deployment_environment=\"$env\",region=~\"$region\",instance=~\"$instance\"}[$__rate_interval]))",
+          "refId": "D",
+          "legendFormat": "low disk"
         }
       ],
       "fieldConfig": {
@@ -3783,7 +3801,7 @@
       },
       "title": "Load-shed concurrency & pressure",
       "type": "timeseries",
-      "description": "`streams in flight` is node-wide serves in flight, sampled from the shed controller \u2014 read against max_concurrent_serves_high for headroom. `pressure active` is 1 while the policy considers the node pressured. The refusal counters above only fire once a request is actually shed; this panel shows the approach.",
+      "description": "`streams in flight` is node-wide serves in flight, sampled from the shed controller \u2014 read against max_concurrent_serves_high for headroom. `pressure active` is 1 while the policy considers the node pressured. `disk low` is 1 while the cache volume has less than 2 GiB free (from the decdn release after v0.3.1). The refusal counters above only fire once a request is actually shed; this panel shows the approach.",
       "targets": [
         {
           "datasource": {
@@ -3802,6 +3820,15 @@
           "expr": "max(decdn_load_shed_pressure_active{deployment_environment=\"$env\",region=~\"$region\",instance=~\"$instance\"})",
           "refId": "B",
           "legendFormat": "pressure active (0/1)"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "max(decdn_disk_low{deployment_environment=\"$env\",region=~\"$region\",instance=~\"$instance\"})",
+          "refId": "C",
+          "legendFormat": "disk low (0/1)"
         }
       ],
       "fieldConfig": {
