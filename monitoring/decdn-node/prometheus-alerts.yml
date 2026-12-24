@@ -1124,8 +1124,10 @@ groups:
       # payment chains, in gwei. It ships in the decdn release after v0.3.1; on an
       # older node the series is absent and the rule stays silent.
       #
-      # Threshold is 0.001 ETH: about seven full redeemMany batches at 0.01 gwei.
-      # It reads 0 until the node's first balance read, which `for` outlasts.
+      # Threshold is 0.001 ETH: at 0.01 gwei, about five full redeemMany batches of
+      # signers new to their pools, or nine of registered ones. The gauge reads 0
+      # until every payment chain has answered once, which `for` outlasts. A failed
+      # read keeps the last balance; DecdnOperatorGasReadFailing covers that.
       - alert: DecdnOperatorGasLow
         expr: decdn_operator_gas_gwei < 1000000
         for: 30m
@@ -1139,8 +1141,25 @@ groups:
             payment chains. Once it is empty the node keeps serving, but no
             redeemMany lands, unredeemed revenue accrues, and a closing pool's
             grace window can run out. Send ETH to the operator address on that
-            chain. If the balance on chain is fine, the node cannot read it:
+            chain. If the balance on chain is fine, the node has not read it yet:
             check the RPC provider.
+
+      # The node reads each chain every five minutes, so one failed read alone does
+      # not fire. The gauge keeps the last balance, so DecdnOperatorGasLow cannot see the key run dry. It ships in
+      # the same decdn release as the gauge.
+      - alert: DecdnOperatorGasReadFailing
+        expr: increase(decdn_operator_gas_read_failures_total[15m]) >= 2
+        for: 15m
+        labels:
+          component: payments
+          severity: warning
+        annotations:
+          summary: "Operator gas balance unread on {{ $labels.instance }}"
+          description: |
+            The node cannot read the operator key's gas balance on at least one of
+            its payment chains, so decdn_operator_gas_gwei can be old. The WARN
+            line "could not read the operator key's gas balance" names the chain.
+            Check that chain's RPC provider.
 
       # Adoption runs once per process, before the first scrape, so the value
       # is read rather than increase(): a failure at boot is already counted

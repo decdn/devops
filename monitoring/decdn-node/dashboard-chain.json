@@ -1999,7 +1999,7 @@
       },
       "title": "Redemption failures",
       "type": "timeseries",
-      "description": "Redemption steps that failed: a redeemMany that reverted or was refused at send, or a lane the redeemer could not plan or load. An unconfirmed receipt does not count here; the On-chain transaction outcomes panel shows it as receipt failed or timeout. From decdn v0.3.0, neither does a send that failed with no tx hash; that panel shows it as maybe broadcast. Skipped — pool unresolved counts lanes kept out of a submit because their pool stayed unknown after the pre-submit getPool: the read faulted, which clears on a later cycle, or the chain shows the pool absent or Closed, which logs a warn! naming it and keeps its lanes out.",
+      "description": "Redemption steps that failed: a redeemMany that reverted or was refused at send, or a lane the redeemer could not plan or load. An unconfirmed receipt does not count here; the On-chain transaction outcomes panel shows it as receipt failed or timeout. From decdn v0.3.0, neither does a send that failed with no tx hash; that panel shows it as maybe broadcast. Skipped — pool unresolved counts lanes kept out of a submit because their pool stayed unknown after the pre-submit pool read: the read faulted, which clears on a later cycle, or the chain shows the pool absent or Closed, which logs a warn! naming it and keeps its lanes out.",
       "targets": [
         {
           "datasource": {
