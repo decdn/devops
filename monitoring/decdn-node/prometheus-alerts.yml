@@ -1119,6 +1119,29 @@ groups:
             decdn_pool_open_failures_insufficient_deposit_total, which starts
             counting once the wallet is actually empty.
 
+      # The operator key pays the gas of every redemption, so with none left the
+      # node serves and collects nothing. The gauge is the lowest balance over the
+      # payment chains, in gwei. It ships in the decdn release after v0.3.1; on an
+      # older node the series is absent and the rule stays silent.
+      #
+      # Threshold is 0.001 ETH: about seven full redeemMany batches at 0.01 gwei.
+      # It reads 0 until the node's first balance read, which `for` outlasts.
+      - alert: DecdnOperatorGasLow
+        expr: decdn_operator_gas_gwei < 1000000
+        for: 30m
+        labels:
+          component: payments
+          severity: warning
+        annotations:
+          summary: "Operator key low on gas on {{ $labels.instance }}"
+          description: |
+            The operator key holds less than 0.001 ETH on one of the node's
+            payment chains. Once it is empty the node keeps serving, but no
+            redeemMany lands, unredeemed revenue accrues, and a closing pool's
+            grace window can run out. Send ETH to the operator address on that
+            chain. If the balance on chain is fine, the node cannot read it:
+            check the RPC provider.
+
       # Adoption runs once per process, before the first scrape, so the value
       # is read rather than increase(): a failure at boot is already counted
       # when Prometheus first sees the series. Only a restart clears it.
