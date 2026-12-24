@@ -467,3 +467,41 @@ tests:
         alertname: DecdnSettlementReanchorLowerDeposit
         exp_alerts:
           - exp_labels: {job: decdn-node, instance: a, component: settlement, severity: warning}
+
+  # Operator gas reads. a fails every five-minute round from 5m, so the 15m
+  # increase passes 2 at 15m and the rule fires 15m later. b fails once and never
+  # fires.
+  - interval: 1m
+    input_series:
+      - series: 'decdn_operator_gas_read_failures_total{job="decdn-node", instance="a"}'
+        values: '0x4 1x4 2x4 3x4 4x4 5x4 6x4 7x4 8x4'
+      - series: 'decdn_operator_gas_read_failures_total{job="decdn-node", instance="b"}'
+        values: '0x4 1x40'
+    alert_rule_test:
+      - eval_time: 14m
+        alertname: DecdnOperatorGasReadFailing
+        exp_alerts: []
+      - eval_time: 35m
+        alertname: DecdnOperatorGasReadFailing
+        exp_alerts:
+          - exp_labels: {job: decdn-node, instance: a, component: payments, severity: warning}
+
+  # Operator gas. a falls below 0.001 ETH (1000000 gwei) at 10m and fires after
+  # 30m there. b reads 0 until its first balance read at 5m and never fires. c
+  # sits on the threshold, which is not below it.
+  - interval: 1m
+    input_series:
+      - series: 'decdn_operator_gas_gwei{job="decdn-node", instance="a"}'
+        values: '2000000x9 999999x50'
+      - series: 'decdn_operator_gas_gwei{job="decdn-node", instance="b"}'
+        values: '0x4 2000000x55'
+      - series: 'decdn_operator_gas_gwei{job="decdn-node", instance="c"}'
+        values: '1000000x60'
+    alert_rule_test:
+      - eval_time: 39m
+        alertname: DecdnOperatorGasLow
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: DecdnOperatorGasLow
+        exp_alerts:
+          - exp_labels: {job: decdn-node, instance: a, component: payments, severity: warning}
