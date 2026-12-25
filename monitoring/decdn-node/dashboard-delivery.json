@@ -880,7 +880,7 @@
       },
       "title": "Node-side faults \u2014 every one of these costs a delivery",
       "type": "timeseries",
-      "description": "The first two are latent-bug reports, not degradation: the node's own byte accounting or encoder refused to proceed. Alert on > 0 and file it. Takedown terminations are correct behaviour, shown here so they are not mistaken for faults. `ended on low disk` counts stalled streams the node ended to free space on an almost full cache volume (from the decdn release after v0.3.1).",
+      "description": "The first two are faults of this node: its own byte accounting, encoder or store, or a fill that failed after the first chunk. Alert on > 0, check the disk, and file it if the disk is healthy. Takedown terminations are correct behaviour, shown here so they are not mistaken for faults. `stalled, ended on low disk` counts stalled streams the node ended to free space on an almost full cache volume, and `fill stopped on low disk` counts streams whose cache fill ended there (both from the decdn release after v0.3.1).",
       "targets": [
         {
           "datasource": {
@@ -934,7 +934,16 @@
           },
           "expr": "sum(rate(decdn_serve_stream_low_disk_stalled_total{deployment_environment=\"$env\",region=~\"$region\",instance=~\"$instance\"}[$__rate_interval]))",
           "refId": "F",
-          "legendFormat": "ended on low disk"
+          "legendFormat": "stalled, ended on low disk"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(rate(decdn_serve_stream_midstream_low_disk_total{deployment_environment=\"$env\",region=~\"$region\",instance=~\"$instance\"}[$__rate_interval]))",
+          "refId": "G",
+          "legendFormat": "fill stopped on low disk"
         }
       ],
       "fieldConfig": {

@@ -2147,7 +2147,7 @@
       },
       "title": "Lane flush failures",
       "type": "timeseries",
-      "description": "Lane-store flushes (payment records) that failed. From the decdn release after v0.3.1 the node exits on one and its supervisor restarts it, so the last count is often never scraped: an empty panel does not prove there was none (DecdnLaneFlushFailures, DecdnNodeRestartLoop).",
+      "description": "Lane-store flushes (payment records) that failed. From the decdn release after v0.3.1 the node exits on one that a disk fault causes, and its supervisor restarts it, so the last count is often never scraped: an empty panel does not prove there was none (DecdnLaneFlushFailures, DecdnNodeRestartLoop).",
       "targets": [
         {
           "datasource": {

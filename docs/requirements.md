@@ -151,8 +151,8 @@ the cache volume stops filling its cache and refuses cache misses until space is
 even with `disk_headroom_mb = 0`. It keeps serving and evicting the content it holds.
 A node whose blob store fails, or whose disk fails a write to its lane store (the
 payment records), exits, and systemd, Compose or Kubernetes restarts it, repeatedly
-while the disk is full. The `DecdnDiskLow` and `DecdnNodeRestartLoop` alerts
-([`monitoring/`](../monitoring/README.md)) cover both.
+while the disk is full. The `DecdnDiskLow`, `DecdnNodeRestartLoop` and `DecdnNodeDown`
+alerts ([`monitoring/`](../monitoring/README.md)) cover both.
 
 The Ansible `source` install method adds, outside the data volume, a Rust toolchain
 and a git clone per role under `/var/lib/decdn-build`, plus, while it builds, a work
