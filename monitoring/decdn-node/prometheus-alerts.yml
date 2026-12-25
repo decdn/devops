@@ -299,6 +299,61 @@ groups:
             decdn_node_uptime_seconds went backwards — the node process
             restarted. Correlate with deploy events.
 
+      # `resets` counts every drop of the gauge, a partial one too, but a node
+      # that lives about one scrape interval reads nearly the same uptime at each
+      # scrape and shows few drops or none. The second arm covers it: no sample
+      # of the last 15m reached 2m of uptime. A first boot also meets that arm,
+      # but passes 2m well inside the for. A slow boot that never finishes is
+      # DecdnNodeBootStuck's.
+      - alert: DecdnNodeRestartLoop
+        expr: >-
+          resets(decdn_node_uptime_seconds[15m]) >= 3
+          or
+          max_over_time(decdn_node_uptime_seconds[15m]) < 120
+        for: 5m
+        labels:
+          component: node
+          severity: warning
+        annotations:
+          runbook_url: "https://github.com/decdn/decdn/blob/main/docs/runbook.md#a-store-is-dead"
+          summary: "{{ $labels.instance }} keeps restarting"
+          description: |
+            The node process restarted at least three times in 15 minutes, or
+            has not stayed up for two minutes in that time. The last ERROR line
+            before each exit names the cause. A node whose blob store or lane
+            store fails exits so that its supervisor restarts it, and it
+            restarts again while the disk is full: check free space on the
+            volumes of cache.cache_dir and identity.data_dir first. Counters
+            that rose just before an exit are often never scraped, so read the
+            log rather than the dashboards.
+
+      # The gauge ships in the decdn release after v0.3.1; on an older node the
+      # series is absent and the rule stays silent. `max_over_time`, not the bare
+      # gauge, keeps the for running across the failed scrapes of a node that
+      # restarts while the disk is full. A dip holds the expression for its own
+      # length plus the window, so one dip must last 10m to fire, and the alert
+      # comes 15m after the disk got low. Dips less than 5m apart count as one. A
+      # dip that eviction clears within one GC interval (default 5m) stays quiet.
+      - alert: DecdnDiskLow
+        expr: max_over_time(decdn_disk_low[5m]) == 1
+        for: 15m
+        labels:
+          component: node
+          severity: warning
+        annotations:
+          runbook_url: "https://github.com/decdn/decdn/blob/main/docs/runbook.md#disk-full"
+          summary: "Cache volume almost full on {{ $labels.instance }}"
+          description: |
+            The volume of cache.cache_dir has had less than 2 GiB free for 10
+            minutes or more, or again and again for 15 minutes. The node does
+            not fill its cache and refuses cache misses until space is back; it
+            keeps serving the content it holds, and evicting. Eviction has not
+            freed enough, so something else probably uses the disk. Free space
+            now: remove other files, lower cache.cache_size_mb and restart, or
+            grow the volume. If the payment records (identity.data_dir) share
+            this volume, a full disk also stops the node from recording
+            payments.
+
       - alert: DecdnNoActiveStreams
         expr: sum without (direction) (decdn_streams_active) == 0
         for: 15m
@@ -804,7 +859,7 @@ groups:
       # reason, client_at_capacity, is per-client fairness working as designed on
       # a healthy node, so it is dashboard- and log-only (same treatment as
       # decdn_serve_stream_rejected_signer_floor_at_cap_total); alerting it would
-      # page for one client's own burst.
+      # page for one client's own burst. The fourth, low_disk, is DecdnDiskLow's.
       - alert: DecdnLoadSheddingUnderPressure
         expr: |
           sum by (instance) (
@@ -1016,8 +1071,10 @@ groups:
           summary: "Delivery abandoned on a node-side fault on {{ $labels.instance }}"
           description: |
             A cdn/client/v1 delivery ended on a fault this node caused (encode,
-            alignment, store or framing). The client saw only a short stream.
-            File the error! line beside it.
+            alignment, store or framing), or on a fill that failed after the
+            first chunk. The client saw only a short stream. Read the error!
+            line beside it. If it names a disk fault, check free space and the
+            disk's health; otherwise file it.
 
       - alert: DecdnFrameAccountingFault
         expr: increase(decdn_serve_frame_accounting_fault_total[1h]) > 0
@@ -1043,18 +1100,27 @@ groups:
             A chain watcher failed to write its projection or lane state. Check
             disk health under identity.data_dir.
 
+      # In the decdn release after v0.3.1 a node whose disk fails a lane store write
+      # exits, and its supervisor restarts it; an older node keeps running and
+      # retries on each tick. The failure is often counted just before the exit
+      # and never scraped, so silence here proves nothing: DecdnNodeRestartLoop
+      # and DecdnDiskLow cover that case.
       - alert: DecdnLaneFlushFailures
         expr: increase(decdn_lane_flush_failures_total[1h]) > 0
-        for: 15m
+        for: 0m
         labels:
           component: payments
           severity: warning
         annotations:
+          runbook_url: "https://github.com/decdn/decdn/blob/main/docs/runbook.md#a-store-is-dead"
           summary: "Lane store cannot flush on {{ $labels.instance }}"
           description: |
-            Background lane-store flushes keep failing; the dirty set retries
-            each tick, but the frontier a crash would replay keeps growing.
-            Check disk health and space under identity.data_dir.
+            The node could not write its payment records to the lane store. From
+            the decdn release after v0.3.1, a disk fault here also makes the
+            node restart, again and again while the fault remains. Free disk
+            space on the volume of identity.data_dir now, and check the disk's
+            health. Then check that redemptions land
+            (decdn_onchain_tx_landed_total, DecdnRedemptionFailing).
 
       - alert: DecdnNodePullCorruption
         expr: increase(decdn_node_pull_corruption_total[1h]) > 0
@@ -1305,6 +1371,26 @@ groups:
             in-flight content, or it starves
             (decdn_cache_evictions_starved_total). Restart once the store is
             healthy.
+
+      # Every failure is worth a look, and increase(...[1h]) resolves the alert an
+      # hour after the last one. A store that has stopped working ends the
+      # process instead (DecdnNodeRestartLoop).
+      - alert: DecdnCacheSizeMeasureFailing
+        expr: increase(decdn_cache_size_measure_failures_total[1h]) > 0
+        for: 0m
+        labels:
+          component: cache
+          severity: warning
+        annotations:
+          summary: "Cache size could not be measured on {{ $labels.instance }}"
+          description: |
+            At least once in the last hour the blob store could not list its
+            blobs. The store still runs, but the eviction driver skipped that
+            pass: nothing was evicted and decdn_cache_bytes kept its old value.
+            The next pass tries again, so one failure needs no action. If the
+            count keeps rising, the cache is not held under its limit: check
+            the health and free space of the cache.cache_dir volume, and the
+            "cache size measurement failed" warn! line for the cause.
 
       - alert: DecdnCacheOriginRangeTimeouts
         expr: rate(decdn_cache_origin_range_timeouts_total[15m]) > 0

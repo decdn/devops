@@ -130,6 +130,30 @@ pull-through serves ranges of a larger blob while the bytes held for it fit, and
 once they do not. Size it to the largest single object you expect to serve whole (role
 default 1 GiB). Put `/var/lib/decdn` on the fast disk.
 
+**Give the cache a volume of its own** where you can. The daemon's state holds the
+payment records. On one volume, a full cache takes their space too, and the node can no
+longer record payments.
+
+- **Ansible and Compose:** mount the cache volume at `/var/lib/decdn/cache`, from
+  `/etc/fstab`, before the node starts. Keep that path: the systemd unit lets the node
+  write only under `/var/lib/decdn`, and the Compose container sees only that
+  directory, so a cache directory elsewhere, or a symlink to one, does not work. If the
+  volume is not mounted, the node fills the data volume instead. On a node that already
+  runs, stop it and empty the directory before you mount over it: files under a mount
+  still take space on the data volume. The cache refills.
+- **Helm:** the chart keeps both on its one PVC. Leave room in `persistence.size`.
+
+`disk_headroom_mb` then guards the cache volume only. Watch the data volume's free
+space with your host metrics.
+
+From the decdn release that adds `decdn_disk_low`, a node with less than 2 GiB free on
+the cache volume stops filling its cache and refuses cache misses until space is back,
+even with `disk_headroom_mb = 0`. It keeps serving and evicting the content it holds.
+A node whose blob store fails, or whose disk fails a write to its lane store (the
+payment records), exits, and systemd, Compose or Kubernetes restarts it, repeatedly
+while the disk is full. The `DecdnDiskLow`, `DecdnNodeRestartLoop` and `DecdnNodeDown`
+alerts ([`monitoring/`](../monitoring/README.md)) cover both.
+
 The Ansible `source` install method adds, outside the data volume, a Rust toolchain
 and a git clone per role under `/var/lib/decdn-build`, plus, while it builds, a work
 directory with the whole build tree (several GB, removed after a successful

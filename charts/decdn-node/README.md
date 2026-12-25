@@ -56,7 +56,9 @@ What it does **not** do:
 - **Kubernetes ≥ 1.25**, with a CNI that enforces NetworkPolicy (the chart relies on it
   to keep metrics private), and a StorageClass that can provision a volume larger than
   `config.cache.cache_size_mb` + `config.cache.disk_headroom_mb` (daemon default 8192 MiB).
-  With the defaults (10240 + 8192 MiB), the 20Gi `persistence.size` is tight.
+  With the defaults (10240 + 8192 MiB), the 20Gi `persistence.size` is tight. The one
+  volume holds the cache and the daemon's state, payment records included, and the
+  chart cannot split them, so leave room: with no space left the node cannot record payments.
 - **UDP reachability.** Either a load balancer that supports UDP Services, or
   `quic.hostPort.enabled` on nodes with a public IP.
 - **An image.** By default the chart runs `ghcr.io/decdn/decdn-node:<appVersion>`:

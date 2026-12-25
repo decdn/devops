@@ -138,6 +138,11 @@ take a newer one.
 | `/var/lib/decdn/` | same, read-write | `node.secret`, `keystore.json`, state, cache |
 | `DECDN_ORIGIN_DIR` (an fs origin only) | `/srv/decdn-origin`, read-only | the origin's content |
 
+To give the cache a volume of its own, so a full cache cannot take the space of the
+payment records, mount it on the host at `/var/lib/decdn/cache` before you start the
+node; a mount made later shows up only after the container is recreated or restarted
+([requirements](../docs/requirements.md#disk)).
+
 The layout matches the Ansible role, so backups and restores
 ([`docs/lifecycle.md`](../docs/lifecycle.md)) work the same way on both, and a host
 moves between the two paths without touching its keys.

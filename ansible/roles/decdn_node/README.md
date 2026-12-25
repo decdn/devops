@@ -315,7 +315,12 @@ asserts miss. See `defaults/main.yml` for every knob's upstream default, unit an
   daemon default `8`). All µUSDC unless noted.
 - **Cache sizing + eviction** — `decdn_cache_size_mb`, `decdn_disk_headroom_mb`
   (free disk the eviction driver keeps unused on the `cache_dir` volume; daemon
-  default `8192`, `0` opts out of the disk clamp), `decdn_max_blob_size_mb`
+  default `8192`; `0` opts out of the disk clamp, and from the decdn release after
+  v0.3.1 keeps 2 GiB), `decdn_cache_dir` (give the cache
+  a volume of its own by mounting one at the default path, `/var/lib/decdn/cache`: the
+  unit makes everything outside `/var/lib/decdn` read-only;
+  [requirements](https://github.com/decdn/devops/blob/main/docs/requirements.md#disk)),
+  `decdn_max_blob_size_mb`
   (the bytes held for one blob: an own-origin blob above it is refused, a pull-through
   serves ranges of a larger one while the bytes held fit; daemon default
   `min(51200, cache_size_mb)`; must be `<=` it), `decdn_max_rate_per_mb`
