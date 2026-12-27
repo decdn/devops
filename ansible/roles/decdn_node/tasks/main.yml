@@ -1233,6 +1233,9 @@
     create_home: true
     shell: /usr/sbin/nologin
 
+# `follow: false`: a link at one of these paths fails the deploy, as it does for the fs
+# origin's directory and the key files below. To keep one on other storage, bind-mount
+# it.
 - name: Ensure data, cache and config directories exist
   ansible.builtin.file:
     path: "{{ item.path }}"
@@ -1240,6 +1243,7 @@
     owner: "{{ item.owner }}"
     group: "{{ decdn_group }}"
     mode: "{{ item.mode }}"
+    follow: false
   loop:
     - {path: "{{ decdn_home }}", owner: "{{ decdn_user }}", mode: "0700"}
     - {path: "{{ decdn_cache_dir }}", owner: "{{ decdn_user }}", mode: "0700"}
@@ -1264,6 +1268,7 @@
     owner: "{{ decdn_user }}"
     group: "{{ decdn_group }}"
     mode: "0755"
+    follow: false
   when:
     - decdn_cache_origin_kind == "fs"
     - decdn_cache_origin_path | length > 0
@@ -1326,15 +1331,25 @@
     - not decdn_keystore_pregen_stat.stat.exists
     - not decdn_pw_pregen_stat.stat.exists
 
+# In a transient unit as decdn_user, so the files are that account's from the start.
 - name: Generate the eth keystore + node identity (only if keystore absent)
   ansible.builtin.command:
-    cmd: >-
-      {{ decdn_cli_bin }} key-gen
-      --output-dir {{ decdn_home }}
-      --keystore-password-file {{ decdn_keystore_password_file }}
+    argv:
+      - systemd-run
+      - --pipe
+      - --wait
+      - --collect
+      - --quiet
+      - "--property=User={{ decdn_user }}"
+      - "{{ decdn_cli_bin }}"
+      - key-gen
+      - --output-dir
+      - "{{ decdn_home }}"
+      - --keystore-password-file
+      - "{{ decdn_keystore_password_file }}"
     creates: "{{ decdn_keystore_file }}"
-  become: true
-  become_user: "{{ decdn_user }}"
+    # A pipe, never the connection's TTY.
+    stdin: "\n"
   register: decdn_keygen
   when:
     - decdn_node_generate_keystore | bool
@@ -1392,12 +1407,16 @@
       ADR 019 (still manual). Or set decdn_node_generate_keystore: true to have this
       role run all of the above on the host (the wallet is still unfunded + unstaked).
 
+# `state: file` with `follow: false`: a link fails the deploy. Without the state, the
+# module would change the link itself and pass.
 - name: Lock down keystore + node identity + password file permissions
   ansible.builtin.file:
     path: "{{ item }}"
+    state: file
     owner: "{{ decdn_user }}"
     group: "{{ decdn_group }}"
     mode: "0600"
+    follow: false
   loop:
     - "{{ decdn_keystore_file }}"
     - "{{ decdn_home }}/node.secret"
@@ -1570,112 +1589,32 @@
 # is a startup crash-loop. Validating here turns that into a failed deploy with the
 # daemon's own error message, and it neither binds ports nor dials the RPC endpoint.
 #
-# Runs as decdn_user because it reads the 0600 keystore password; DECDN_RPC_URL is
-# supplied from the same value systemd will hand the daemon. Skipped in check mode
-# (node.toml has not been written yet) — the asserts above are the check-mode gate.
-# The RPC URL is loaded from the 0600 env file rather than passed via Ansible's
-# `environment:`. `environment:` is implemented as a shell prefix on the module
-# command (`ENV=val /usr/bin/python3 ...`), so it lands in the target host's
-# process table and any local user can read the embedded API key out of `ps` for
-# the duration of the task — `no_log` hides it from Ansible's output, not from
-# /proc. A host-side, non-expanding parser reads the same file and passes the
-# resulting environment directly to the CLI subprocess, keeping the secret out of
-# the shell command line and preventing shell expansion.
+# Runs in a transient unit as decdn_user, because it reads the 0600 keystore
+# password. systemd itself reads the 0600 env file, exactly as it does for the
+# daemon, so the check sees the values the daemon will get, and the RPC URL stays off
+# every command line (Ansible's `environment:` would put it there, as a shell
+# prefix). A unit's property shows the file's path, never its contents. Skipped in
+# check mode (node.toml has not been written yet) — the asserts above are the
+# check-mode gate.
 - name: Validate the rendered node.toml with the installed binary
-  ansible.builtin.shell:
-    executable: /bin/bash
-    cmd: |
-      set -euo pipefail
-      # Exit 3 is reserved for "the env file could not be parsed" so the report
-      # task below does not blame node.toml for a quoting typo in decdn.env.
-      # Do NOT bash-source the file: bash expands $VAR and executes $(...) /
-      # backticks inside double quotes, which systemd's EnvironmentFile parser
-      # (and therefore the running daemon) would pass through literally.
-      python3 - \
-        {{ decdn_env_file | quote }} \
-        {{ decdn_cli_bin | quote }} \
-        {{ decdn_config_file | quote }} \
-        {{ decdn_keystore_password_file | quote }} \
-        <<'PY'
-      import os, re, subprocess, sys
-
-      def parse_double_quoted(value):
-          """Parse systemd's one-line double-quoted EnvironmentFile subset."""
-          body = value[1:-1]
-          parsed = []
-          index = 0
-          while index < len(body):
-              char = body[index]
-              if char == '"':
-                  raise ValueError("adjacent double-quoted segments are unsupported")
-              if char != "\\":
-                  parsed.append(char)
-                  index += 1
-                  continue
-              if index + 1 >= len(body):
-                  raise ValueError("trailing backslash")
-              following = body[index + 1]
-              if following in ['"', "\\", "$", "`"]:
-                  parsed.append(following)
-              else:
-                  # In systemd double quotes, a backslash before any other
-                  # character is preserved literally.
-                  parsed.extend(["\\", following])
-              index += 2
-          return "".join(parsed)
-
-      def validate_value(value):
-          """Reject bytes/code points systemd refuses plus unsupported controls."""
-          for char in value:
-              codepoint = ord(char)
-              if codepoint < 0x20 or codepoint == 0x7F:
-                  raise ValueError("ASCII control character")
-              if codepoint == 0xFEFF or 0xFDD0 <= codepoint <= 0xFDEF:
-                  raise ValueError("Unicode noncharacter/BOM")
-              if (codepoint & 0xFFFF) in [0xFFFE, 0xFFFF]:
-                  raise ValueError("Unicode noncharacter")
-
-      try:
-          path, cli, config, pwfile = sys.argv[1:5]
-      except ValueError:
-          sys.stderr.write("env-file could not be parsed\n")
-          sys.exit(3)
-      env = os.environ.copy()
-      key_re = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
-      try:
-          with open(path, "r", encoding="utf-8") as fh:
-              for raw in fh:
-                  line = raw.rstrip("\r\n")
-                  if not line.strip() or line.lstrip().startswith("#"):
-                      continue
-                  if "=" not in line:
-                      raise ValueError("missing assignment")
-                  key, value = line.split("=", 1)
-                  if not key_re.fullmatch(key):
-                      raise ValueError("bad key")
-                  if len(value) >= 2 and value[0] == value[-1] == '"':
-                      value = parse_double_quoted(value)
-                  elif len(value) >= 2 and value[0] == value[-1] == "'":
-                      value = value[1:-1]
-                      if "'" in value:
-                          raise ValueError("single-quote concatenation is unsupported")
-                  elif value[:1] in ['"', "'"] or value[-1:] in ['"', "'"]:
-                      raise ValueError("unbalanced quote")
-                  elif value and not re.fullmatch(r'''[^\s\\'"]+''', value):
-                      raise ValueError("unsupported unquoted value")
-                  validate_value(value)
-                  env[key] = value
-      except Exception:
-          sys.stderr.write("env-file could not be parsed\n")
-          sys.exit(3)
-      result = subprocess.run(
-          [cli, "config", "validate", "--config", config, "--keystore-password-file", pwfile],
-          env=env,
-      )
-      sys.exit(result.returncode)
-      PY
-  become_user: "{{ decdn_user }}"
-  become: true
+  ansible.builtin.command:
+    argv:
+      - systemd-run
+      - --pipe
+      - --wait
+      - --collect
+      - --quiet
+      - "--property=User={{ decdn_user }}"
+      - "--property=EnvironmentFile={{ decdn_env_file }}"
+      - "{{ decdn_cli_bin }}"
+      - config
+      - validate
+      - --config
+      - "{{ decdn_config_file }}"
+      - --keystore-password-file
+      - "{{ decdn_keystore_password_file }}"
+    # A pipe, never the connection's TTY.
+    stdin: "\n"
   register: decdn_config_validate
   changed_when: false
   # Deliberately non-fatal: the next task turns a failure into an actionable
@@ -1685,25 +1624,18 @@
   when: not ansible_check_mode
 
 # `failed_when: false` above suppresses EVERY failure verdict, including ones that
-# never produce an `rc` at all — a become_user failure (Debian without `acl`), a
-# privilege-escalation timeout, a missing interpreter. Defaulting a missing rc to 0
-# would treat "the gate could not run" as "the gate passed" and start the daemon on
-# an unvalidated config, so an absent rc defaults to 1 and is reported distinctly.
+# never produce an `rc` at all — a privilege-escalation timeout, a missing
+# interpreter. Defaulting a missing rc to 0 would treat "the gate could not run" as
+# "the gate passed" and start the daemon on an unvalidated config, so an absent rc
+# defaults to 1 and is reported distinctly.
 - name: Report the config-validation failure
   ansible.builtin.fail:
     msg: >-
-      {% if decdn_config_validate.rc | default(0) == 3 %}
-      {{ decdn_env_file }} could not be parsed, so the config was never
-      validated: {{ decdn_config_validate.stderr | default('(no output)', true) }}.
-      This is a fault in the ENV FILE, not a problem with
-      {{ decdn_config_file }} — most often an unbalanced quote. Fix the
-      EnvironmentFile syntax and re-run.
-      {% elif decdn_config_validate.rc is not defined %}
+      {% if decdn_config_validate.rc is not defined %}
       `decdn config validate` could not be RUN
       ({{ decdn_config_validate.msg | default('no rc and no msg — re-run with -vvv', true) }}).
       {{ decdn_config_file }} is therefore UNVALIDATED and the daemon must not be
-      started on it. A common cause is that becoming the unprivileged
-      {{ decdn_user }} user needs the `acl` package on this host.
+      started on it.
       {% else %}
       `decdn config validate` rejected the rendered {{ decdn_config_file }}:
       {{ decdn_config_validate.stderr | default('', true)
@@ -1714,7 +1646,9 @@
          else '(' ~ decdn_node_install_method ~ ' install)' }} does not accept, or a
       value outside its range. Config sections are deny_unknown_fields with no
       aliases upstream, so re-sync roles/decdn_node/templates/node.toml.j2 against
-      the binary's schema.
+      the binary's schema. If the value is one {{ decdn_env_file }} sets, check that
+      line's syntax instead: systemd skips a line it cannot parse and only logs a
+      warning.
       {% endif %}
   when:
     - not ansible_check_mode

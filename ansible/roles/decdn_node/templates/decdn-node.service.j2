@@ -47,6 +47,10 @@ TimeoutStopSec={{ decdn_node_stop_timeout_sec }}
 Restart=always
 RestartSec=5
 
+# A cache miss being filled holds several files and sockets, and systemd's default
+# limit is 1024 per process.
+LimitNOFILE=65536
+
 {% if decdn_node_watchdog_sec | int > 0 %}
 # Runtime-liveness watchdog. The node sends WATCHDOG=1 from a task on its tokio
 # runtime every WatchdogSec/2, so the heartbeat stops when every runtime worker

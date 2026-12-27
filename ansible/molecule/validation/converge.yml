@@ -25,12 +25,13 @@
 # fire) and remove it again, so they must run AFTER "env-gate", which proves the
 # absent-file case still fails.
 #
-# ONE case is deliberately different: the final "config-gate" case has a valid
-# config and has to reach the END of the role, because what it proves is that the
-# post-template `decdn config validate` gate still fails the deploy. It therefore
-# mutates the host, which is why this scenario has a prepare.yml staging wallet
-# material. It runs LAST, after every assert-only case, so it cannot interfere with
-# them.
+# Two groups of cases are deliberately different: "config-gate" and the planted-link
+# cases have a valid config and run past the asserts. "config-gate" has to reach the
+# END of the role, because what it proves is that the post-template `decdn config
+# validate` gate still fails the deploy; a planted-link case has to reach the task
+# that sets the owner of the path the link stands at. They therefore mutate the host,
+# which is why this scenario has a prepare.yml staging wallet material. They run after
+# every tuning-knob case, so they cannot interfere with those.
 - name: Converge (expect validation failures)
   hosts: all
   become: true
@@ -932,6 +933,33 @@
             path: /etc/decdn/stub-bad-config
             state: absent
 
+    # --- Links where the role owns a file or directory -----------------------------
+    # The decdn account can write its data directory, so root must never follow a
+    # link there: each run has to fail at the task named here, and leave the link's
+    # target as it was. After config-gate, whose placeholder unit the handlers these
+    # runs queue can restart.
+    - name: "Cases link-* — a link at a path the role gives to the decdn account"
+      vars:
+        _pl_cases:
+          - tag: link-cache-dir
+            path: /var/lib/decdn/cache
+            directory: true
+            task: Ensure data, cache and config directories exist
+          - tag: link-origin-dir
+            path: /var/lib/decdn/origin
+            origin: /var/lib/decdn/origin
+            directory: true
+            task: Ensure the fs cache-origin base directory exists (kind == fs)
+          - tag: link-keystore
+            path: /var/lib/decdn/keystore.json
+            directory: false
+            task: Lock down keystore + node identity + password file permissions
+      ansible.builtin.include_tasks: includes/planted-link-case.yml
+      loop: "{{ _pl_cases }}"
+      loop_control:
+        loop_var: _pl_case
+        label: "{{ _pl_case.tag }}"
+
     # --- Install method + build-from-source inputs ---------------------------------
     # These asserts run before any other input is read, so the cases need no
     # baseline beyond the play's. The fake credentials are refused before use.
@@ -989,5 +1017,6 @@
            "otlp-noport", "otlp-path", "otlp-userinfo", "otlp-colon", "otlp-port",
            "otlp-newline", "env-control-rpc", "env-control-extra", "env-gate",
            "env-extra", "env-content", "config-gate",
+           "link-cache-dir", "link-origin-dir", "link-keystore",
            "install-method", "source-ref", "source-ref", "source-repo", "source-repo",
            "source-repo-ssh-ok", "source-jobs", "source-timeout"]

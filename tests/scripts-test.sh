@@ -1531,6 +1531,7 @@ variant "short-syntax volume"      "sponsord-onramp: short-syntax volume"       
 variant "node holds a secret"      "decdn-node: sets only allowed keys (extra: secrets)" "${node} ${h}secrets: [sponsord-api-token]/"
 variant "node always on"           "decdn-node: profiles are [node, origin]"      "${node} {/^    profiles: \[node, origin\]$/d}"
 variant "origin without the node"  "decdn-node: profiles are [node, origin]"      "${node} s/^(\s*)profiles: \[node, origin\]$/\1profiles: [node]/"
+variant "node low fd limit"        "decdn-node: ulimits.nofile is 65536"          "${node} s/^(\s*)nofile: 65536$/\1nofile: 1024/"
 variant "node healthcheck dropped" "decdn-node: healthcheck is"                   "${node} s/^(\s*)test: \[\"CMD\", \"decdn\", \"node\", \"health\".*/\1test: [\"NONE\"]/"
 variant "node RPC URL inline"      "decdn-node: sets only allowed environment keys inline (extra: DECDN_RPC_URL)" "${node} ${h}environment:\n\1  DECDN_RPC_URL: https:\/\/rpc.invalid\/key/"
 # sponsord
