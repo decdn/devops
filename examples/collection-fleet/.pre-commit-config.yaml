@@ -39,13 +39,13 @@ repos:
 
   # ── Bash ───────────────────────────────────────────────────────────────────
   - repo: https://github.com/koalaman/shellcheck-precommit
-    rev: v0.11.0
+    rev: v0.12.0
     hooks:
       - id: shellcheck
 
   # ── Markdown (relaxed ruleset; see .markdownlint-cli2.yaml) ────────────────
   - repo: https://github.com/DavidAnson/markdownlint-cli2
-    rev: v0.24.2
+    rev: v0.25.0
     hooks:
       - id: markdownlint-cli2
 
