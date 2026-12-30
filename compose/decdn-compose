@@ -2306,14 +2306,17 @@ def cmd_cli(args: argparse.Namespace) -> None:
         if "--config" not in cli_args and NODE_TOML.exists():
             config = NODE_TOML
             # On-chain commands read blockchain.rpc_url, which still names the public
-            # endpoint `config init` wrote. A copy that says "${DECDN_RPC_URL}" (the
-            # loader expands it) gives them yours, from decdn.env: the URL never
-            # reaches an argv, a sudo log or shell history. The copy holds no secret.
-            if node_env.get("DECDN_RPC_URL"):
+            # endpoint `config init` wrote. A copy that names yours, from decdn.env,
+            # keeps the URL off every argv, sudo log and shell history. It holds the
+            # URL itself: the CLI's on-chain commands do not expand "${VAR}". So the
+            # copy is the node account's alone (0600 in a 0700 directory) from the
+            # moment it exists; the container runs as that account and gets the file
+            # bind-mounted by Docker, which is root.
+            if url := node_env.get("DECDN_RPC_URL"):
+                uid, gid = int(project.env["DECDN_UID"]), int(project.env["DECDN_GID"])
                 copy = Path(tmp) / "node.toml"
-                copy.write_text(with_env_rpc_url(NODE_TOML.read_text()))
-                os.chmod(tmp, 0o755)
-                copy.chmod(0o644)
+                write_new(copy, with_rpc_url(NODE_TOML.read_text(), url).encode(), 0o600, uid, gid)
+                os.chown(tmp, uid, gid)
                 mounts.append(f"{copy}:{CLI_CONFIG}:ro")
                 config = Path(CLI_CONFIG)
             cli_args = ["--config", str(config), *cli_args]
@@ -2337,15 +2340,17 @@ CLI_CONFIG = "/run/decdn-cli/node.toml"
 CLI_ENV = {"DECDN_KEYSTORE_PASSWORD_FILE": str(NODE_PASSWORD), "DECDN_SELF_UPDATE_CHECK": "0"}
 
 
-def with_env_rpc_url(text: str) -> str:
-    """node.toml with [blockchain] rpc_url = "${DECDN_RPC_URL}"."""
-    line = 'rpc_url = "${DECDN_RPC_URL}"'
+def with_rpc_url(text: str, url: str) -> str:
+    """node.toml with [blockchain] rpc_url = `url`."""
+    # A JSON string is a TOML basic string, except for JSON's surrogate-pair escapes.
+    line = f"rpc_url = {json.dumps(url, ensure_ascii=False)}"
     m = re.search(r"(?ms)^\[blockchain\]\n(.*?)(?=^\[|\Z)", text)
     if not m:
         return text.rstrip("\n") + f"\n\n[blockchain]\n{line}\n"
     body = m[1]
     if re.search(r"(?m)^rpc_url\s*=", body):
-        body = re.sub(r"(?m)^rpc_url\s*=.*$", line, body, count=1)
+        # A function, so that a backslash in the URL is not a group reference.
+        body = re.sub(r"(?m)^rpc_url\s*=.*$", lambda _: line, body, count=1)
     else:
         body = f"{line}\n{body}"
     return text[: m.start(1)] + body + text[m.end(1) :]

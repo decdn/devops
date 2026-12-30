@@ -465,10 +465,17 @@
       when: not decdn_gateway_pregen_stat.results[1].stat.exists
 
     # key-gen writes keystore.json (and a node.secret the gateway never reads) into
-    # --output-dir.
+    # --output-dir. In a transient unit as the gateway's account, as decdn_node's.
     - name: Generate the keystore
       ansible.builtin.command:
         argv:
+          - systemd-run
+          - --pipe
+          - --wait
+          - --collect
+          - --quiet
+          - "--property=User={{ decdn_gateway_user }}"
+          - --setenv=DECDN_SELF_UPDATE_CHECK=0
           - "{{ decdn_gateway_bin }}"
           - key-gen
           - --output-dir
@@ -476,10 +483,8 @@
           - --keystore-password-file
           - "{{ decdn_gateway_keystore_password_file }}"
         creates: "{{ decdn_gateway_keystore_file }}"
-      become: true
-      become_user: "{{ decdn_gateway_user }}"
-      environment:
-        DECDN_SELF_UPDATE_CHECK: "0"
+        # A pipe, never the connection's TTY.
+        stdin: "\n"
       register: decdn_gateway_keygen
 
     # stdout is the CLI's public NodeId + eth address (no secret material).

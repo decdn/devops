@@ -42,8 +42,8 @@ provisioner:
     # the containers have no sudo requiretty.
     # Known coverage boundary: with pipelining on, command/shell modules are fed over
     # stdin, so the remote-tmp path behind `become_user` is not exercised. Molecule
-    # connects as root, where that path is a plain chown, so it never reproduced the
-    # real-host `acl` failure the role warns about (tasks/main.yml) either way.
+    # connects as root, where that path is a plain chown, so it cannot reproduce what
+    # a missing `acl` package breaks on a real host (a `source` build's tasks) either way.
     ANSIBLE_PIPELINING: "true"
 verifier:
   name: ansible

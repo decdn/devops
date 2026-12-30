@@ -13,7 +13,7 @@ def base_keys: ["cap_drop", "command", "entrypoint", "environment", "image", "lo
   "network_mode", "profiles", "read_only", "restart", "security_opt", "stop_signal",
   "user", "volumes"];
 def allowed_keys: {
-  "decdn-node": (base_keys + ["healthcheck", "stop_grace_period", "tmpfs"]),
+  "decdn-node": (base_keys + ["healthcheck", "stop_grace_period", "tmpfs", "ulimits"]),
   "sponsord": (base_keys + ["secrets", "stop_grace_period"]),
   "sponsord-onramp": (base_keys + ["depends_on", "secrets", "stop_grace_period"]),
   "iroh-relay": (base_keys + ["cap_add", "stop_grace_period", "ulimits"]),
@@ -142,6 +142,7 @@ def onramp_entrypoint: ["/bin/sh", "-c", "t=\"$${ONRAMP_GATE_TEMPLATE-}\"\nif [ 
   # The node's healthcheck asks the daemon's admin RPC on loopback.
   check("decdn-node"; "healthcheck is `decdn node health`";
     ($all["decdn-node"].healthcheck.test // [])[0:4] == ["CMD", "decdn", "node", "health"]),
+  check("decdn-node"; "ulimits.nofile is 65536"; $all["decdn-node"].ulimits == {"nofile": 65536}),
 
   # The iroh services keep only the capability for their low ports (the daemons
   # may not set cap_add at all: allowed_keys).

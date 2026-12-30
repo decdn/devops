@@ -17,6 +17,7 @@ import importlib.util
 import subprocess
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -576,13 +577,111 @@ class Cli(TmpDir):
         with mock.patch.object(dc, "rendered_environments", return_value={"decdn-node": {"DECDN_RPC_URL": "r"}}):
             self.assertEqual(dc.node_environment(dc.Project()), {"DECDN_RPC_URL": "r"})
 
-    def test_rpc_url_comes_from_the_environment(self) -> None:
+    def test_the_rpc_url_replaces_the_one_in_node_toml(self) -> None:
         text = '[identity]\nregion = "DE"\n\n[blockchain]\nrpc_url = "https://public"\nchain_id = 1\n'
-        out = dc.with_env_rpc_url(text)
-        self.assertIn('[blockchain]\nrpc_url = "${DECDN_RPC_URL}"\nchain_id = 1\n', out)
+        url = f"https://rpc.example/v2/{KEY}"
+        out = dc.with_rpc_url(text, url)
+        self.assertIn(f'[blockchain]\nrpc_url = "{url}"\nchain_id = 1\n', out)
         self.assertNotIn("https://public", out)
-        self.assertIn('rpc_url = "${DECDN_RPC_URL}"', dc.with_env_rpc_url('[blockchain]\n# rpc_url = "x"\n'))
-        self.assertIn('[blockchain]\nrpc_url = "${DECDN_RPC_URL}"', dc.with_env_rpc_url("[identity]\n"))
+        for config in ('[blockchain]\n# rpc_url = "x"\n', "[identity]\n"):
+            with self.subTest(config=config):
+                self.assertEqual(tomllib.loads(dc.with_rpc_url(config, url))["blockchain"]["rpc_url"], url)
+
+    def test_the_rpc_url_is_written_literally(self) -> None:
+        for url in (r"https://h/\1\g<0>\n", 'https://h/?q="x"', "https://h/\U0001f600"):
+            with self.subTest(url=url):
+                text = '[blockchain]\nrpc_url = "https://public"\n'
+                self.assertEqual(tomllib.loads(dc.with_rpc_url(text, url)), {"blockchain": {"rpc_url": url}})
+
+
+class CliConfigCopy(TmpDir):
+    """`cli` hands the CLI a copy of node.toml that holds the RPC URL."""
+
+    URL = f"https://rpc.example/v2/{KEY}"
+    UID, GID = 4242, 4343
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.node_toml = self.tmp / "node.toml"
+        self.node_toml.write_text('[blockchain]\nrpc_url = "https://public"\nchain_id = 1\n')
+        self.scratch = self.tmp / "scratch"
+        self.scratch.mkdir()
+        # Path -> (uid, gid) of the last chown.
+        self.owners: dict[str, tuple[int, int]] = {}
+        self.seen: dict[str, object] = {}
+
+    def run_cli(self, *args: str, returncode: int = 0, fail: Exception | None = None) -> None:
+        def chown(path, uid, gid, **_) -> None:
+            path = os.readlink(f"/proc/self/fd/{path}") if isinstance(path, int) else str(path)
+            self.owners[path] = (uid, gid)
+
+        def docker(argv, **_) -> subprocess.CompletedProcess[str]:
+            self.seen["argv"] = argv
+            binds = [argv[i + 1] for i, a in enumerate(argv) if a == "-v"]
+            for bind in binds:
+                if bind.endswith(f":{dc.CLI_CONFIG}:ro"):
+                    copy = Path(bind.split(":")[0])
+                    self.seen |= {
+                        "copy": copy,
+                        "text": copy.read_text(),
+                        "modes": (copy.parent.stat().st_mode & 0o777, copy.stat().st_mode & 0o777),
+                    }
+            if fail:
+                raise fail
+            return subprocess.CompletedProcess(argv, returncode, "")
+
+        project = dc.Project(
+            {"DECDN_UID": str(self.UID), "DECDN_GID": str(self.GID), "DECDN_IMAGE_DIGEST": "sha256:" + "a" * 64}
+        )
+        with (
+            mock.patch.object(dc, "require_root"),
+            mock.patch.object(dc.Project, "load", return_value=project),
+            mock.patch.object(dc, "NODE_TOML", self.node_toml),
+            mock.patch.object(dc, "node_environment", return_value={"DECDN_RPC_URL": self.URL}),
+            mock.patch.object(dc, "ensure_image", side_effect=lambda i: i),
+            mock.patch.object(dc, "run", side_effect=docker),
+            mock.patch.object(dc.tempfile, "tempdir", str(self.scratch)),
+            mock.patch.object(dc.os, "chown", side_effect=chown),
+            mock.patch.object(dc.os, "fchown", side_effect=chown),
+            self.assertRaises(SystemExit if fail is None else type(fail)) as cm,
+        ):
+            dc.cmd_cli(argparse.Namespace(rest=list(args)))
+        if fail is None:
+            self.assertEqual(cm.exception.code, returncode)
+
+    def test_the_copy_holds_the_url_and_is_the_nodes_alone(self) -> None:
+        # Whatever the caller's umask: neither mode may depend on it.
+        old = os.umask(0)
+        try:
+            self.run_cli("node", "lookup")
+        finally:
+            os.umask(old)
+        self.assertEqual(tomllib.loads(self.seen["text"])["blockchain"]["rpc_url"], self.URL)
+        self.assertEqual(self.seen["modes"], (0o700, 0o600))
+        copy = self.seen["copy"]
+        for path in (copy, copy.parent):
+            self.assertEqual(self.owners.get(str(path)), (self.UID, self.GID), path)
+
+    def test_the_copy_is_made_with_its_final_modes(self) -> None:
+        # No chmod narrows (or widens) either path after it exists.
+        with mock.patch.object(dc.os, "chmod") as chmod, mock.patch.object(dc.os, "fchmod") as fchmod:
+            self.run_cli("node", "lookup")
+        chmod.assert_not_called()
+        self.assertEqual({c.args[1] for c in fchmod.call_args_list}, {0o600})
+        self.assertEqual(self.seen["modes"], (0o700, 0o600))
+
+    def test_the_url_never_reaches_argv(self) -> None:
+        self.run_cli("node", "lookup")
+        self.assertNotIn(KEY, " ".join(self.seen["argv"]))
+        self.assertIn(dc.CLI_CONFIG, self.seen["argv"])
+
+    def test_the_copy_is_removed_after_the_command(self) -> None:
+        for outcome in ({}, {"returncode": 3}, {"fail": dc.Refused("docker")}, {"fail": KeyboardInterrupt()}):
+            with self.subTest(outcome=outcome):
+                self.seen.clear()
+                self.run_cli("node", "lookup", **outcome)
+                self.assertIn("copy", self.seen)
+                self.assertEqual(list(self.scratch.iterdir()), [])
 
 
 class Config(unittest.TestCase):

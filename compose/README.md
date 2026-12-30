@@ -119,11 +119,13 @@ take a newer one.
    (`--mbps` and `--region` are required). Pass the public address even on a cloud VM
    behind 1:1 NAT: left out, `setup` registers only a public address on the default
    route, so such a host registers none. On a dual-stack host, add
-   `--multiaddr /ip6/<public-ipv6>/udp/4433/quic-v1` as well. `node.toml` still
+   `--multiaddr /ip6/<public-ipv6>/udp/4433/quic-v1` as well. `node.toml`
    names the public RPC `config init` wrote, so `cli` hands the CLI a copy whose
-   `rpc_url` reads your endpoint from `decdn.env` (`"${DECDN_RPC_URL}"`, which the config loader
-   expands): it never appears on a command line, in a sudo log or in shell history.
-   The node serves paid traffic only after that. The CLI's daily "a newer release
+   `rpc_url` is your endpoint from `decdn.env`: it never appears on a command line, in
+   a sudo log or in shell history. The copy holds the URL itself, because the on-chain
+   commands do not expand `${VAR}` in `node.toml`. Only the `decdn` account can read it
+   (`0600` in a `0700` directory under `/tmp`), and it is removed when the command ends.
+   The node serves paid traffic only once it is registered. The CLI's daily "a newer release
    exists, run `decdn self-update`" notice (decdn v0.2) is off in the `node.toml`
    that `init` writes and under `cli`: the image's binary is read-only, and the pin
    moves with `DECDN_IMAGE_DIGEST` ([Operate](#operate)).

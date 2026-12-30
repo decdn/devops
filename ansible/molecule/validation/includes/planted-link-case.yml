@@ -1,0 +1,81 @@
+---
+# One planted-link case for converge.yml (looped over _pl_case: tag, path, directory,
+# task, and an optional origin path). A link stands where the role owns a file or
+# directory, pointing at a root-owned target. Records the tag only if the role failed
+# at _pl_case.task, then requires the target's owner and mode unchanged: the role runs
+# as root, so a followed link would give the target to the decdn account.
+- name: "Planted-link case {{ _pl_case.tag }}"
+  vars:
+    _pl_root: /root/decdn-molecule-link-target
+    _pl_target: "{{ _pl_root }}/target"
+  block:
+    - name: Create the directory that holds the link's target
+      ansible.builtin.file:
+        path: "{{ _pl_root }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0700"
+
+    - name: Create the link's target
+      ansible.builtin.file:
+        path: "{{ _pl_target }}"
+        state: "{{ 'directory' if _pl_case.directory else 'touch' }}"
+        owner: root
+        group: root
+        mode: "0751"
+
+    - name: Set aside what stands at the link's path
+      ansible.builtin.command:
+        argv: [mv, -T, "{{ _pl_case.path }}", "{{ _pl_case.path }}.molecule-aside"]
+        removes: "{{ _pl_case.path }}"
+
+    - name: Plant the link
+      ansible.builtin.file:
+        src: "{{ _pl_target }}"
+        path: "{{ _pl_case.path }}"
+        state: link
+        follow: false
+
+    - name: Run decdn_node over the planted link
+      ansible.builtin.include_role:
+        name: decdn_node
+      vars:
+        decdn_cache_origin_kind: "{{ 'fs' if _pl_case.origin is defined else '' }}"
+        decdn_cache_origin_path: "{{ _pl_case.origin | default('') }}"
+  rescue:
+    - name: Record the refusal (only if its task failed) of {{ _pl_case.tag }}
+      ansible.builtin.set_fact:
+        decdn_rejected: "{{ decdn_rejected + [_pl_case.tag] }}"
+      when: ansible_failed_task.name == _pl_case.task
+  always:
+    - name: Stat the link's target
+      ansible.builtin.stat:
+        path: "{{ _pl_target }}"
+        follow: false
+      register: _pl_stat
+
+    - name: Remove the link and its target
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ _pl_case.path }}"
+        - "{{ _pl_root }}"
+
+    - name: Put back what stood at the link's path
+      ansible.builtin.command:
+        argv: [mv, -T, "{{ _pl_case.path }}.molecule-aside", "{{ _pl_case.path }}"]
+        removes: "{{ _pl_case.path }}.molecule-aside"
+
+    - name: Require the link's target untouched by {{ _pl_case.tag }}
+      ansible.builtin.assert:
+        that:
+          - _pl_stat.stat.exists
+          - _pl_stat.stat.pw_name == 'root'
+          - _pl_stat.stat.gr_name == 'root'
+          - _pl_stat.stat.mode == '0751'
+        fail_msg: >-
+          The role followed the link at {{ _pl_case.path }}: its target is now
+          {{ _pl_stat.stat.pw_name | default('absent') }}:{{ _pl_stat.stat.gr_name | default('') }}
+          {{ _pl_stat.stat.mode | default('') }}, expected root:root 0751.

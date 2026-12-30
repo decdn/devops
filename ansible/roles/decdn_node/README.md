@@ -441,12 +441,14 @@ logging a warning to `journalctl -u decdn-node` that is easy to miss, so the
 variable is simply absent at runtime. Single-quote any host-provisioned value
 containing a space, quote, backslash, `$` or backtick. On the inventory path the
 role renders `decdn_rpc_url` and every `decdn_extra_env` value with `to_json`
-(systemd EnvironmentFile double-quotes). `decdn config validate` loads the
-role-supported one-line assignment forms with a non-expanding host-side parser
-rather than bash `source`, so `$VAR` / `$(…)` in an inventory URL stay literal —
-matching what the daemon receives. Host-provisioned values may be unquoted,
-completely single-quoted, or JSON-style double-quoted; shell concatenation and
-multiline EnvironmentFile forms are deliberately rejected by the deploy gate.
+(systemd EnvironmentFile double-quotes). The role runs `decdn config validate` in a
+transient unit (`systemd-run`) with the same `EnvironmentFile`, so systemd parses the
+file for the check exactly as it does for the daemon: `$VAR` / `$(…)` in a URL stay
+literal, and a line systemd skips is missing in both.
+
+**No links.** The role fails on a symlink at any of these paths: the data, cache and
+config directories, an `fs` origin's directory, `keystore.json`, `node.secret` and
+`keystore.password`. To keep one on other storage, bind-mount it there.
 
 ### The provenance record
 
@@ -667,7 +669,7 @@ additionally requires on-chain stake + registration (see
 - `/etc/decdn/.decdn.env.sha256` (`0600 root`) — role-managed `<source> <sha256>` record of the above: provenance marker, and the trigger for a restart after an out-of-band edit. Not a secret store
 - `/etc/decdn/keystore.password` (`0600 decdn`) — operator-provisioned
 - `/var/lib/decdn/` (`0700 decdn`) — `node.secret`, `keystore.json`, `cache/`, state
-- `/etc/systemd/system/decdn-node.service` — hardened unit
+- `/etc/systemd/system/decdn-node.service` — hardened unit, with `LimitNOFILE=65536`
 
 ## Day-2
 

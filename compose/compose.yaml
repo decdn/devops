@@ -120,6 +120,9 @@ services:
     # SIGTERM is the daemon's graceful drain. Docker's default 10 s grace would
     # SIGKILL it mid-drain; this matches the unit's TimeoutStopSec.
     stop_grace_period: 300s
+    # Files and sockets per miss being filled: the unit's LimitNOFILE.
+    ulimits:
+      nofile: 65536
 
   sponsord:
     <<: *hardened

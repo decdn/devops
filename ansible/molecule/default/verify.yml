@@ -316,6 +316,7 @@
           # Without this the daemon never receives DECDN_RPC_URL at all, and every
           # other assertion in this scenario would still pass.
           - "'EnvironmentFile=/etc/decdn/decdn.env' in unit"
+          - "'LimitNOFILE=65536' in unit.splitlines()"
         fail_msg: "hardened unit is missing an expected directive"
       vars:
         unit: "{{ decdn_unit.content | b64decode }}"

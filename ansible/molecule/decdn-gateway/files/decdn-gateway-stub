@@ -6,7 +6,9 @@ funded wallet or a chain:
 
   * `--version` -> print a version line and exit 0 (the role's version backstop).
   * `key-gen --output-dir D --keystore-password-file F` -> write a dummy
-    keystore.json and node.secret into D (the role's opt-in wallet generation).
+    keystore.json and node.secret into D (the role's opt-in wallet generation). It
+    refuses to run as root, outside a systemd unit (the role starts a transient one)
+    or without DECDN_SELF_UPDATE_CHECK=0.
   * `--config C gateway ...` -> enforce the startup contract the real gateway
     enforces, then serve until SIGINT:
       - the config file is readable, holds a [blockchain] section with rpc_url and
@@ -90,6 +92,10 @@ def key_gen(args):
     out, pw = opt(args, "--output-dir"), opt(args, "--keystore-password-file")
     if not out or not pw:
         die("key-gen: --output-dir and --keystore-password-file are required", 2)
+    if os.geteuid() == 0 or not os.environ.get("INVOCATION_ID"):  # systemd sets it in every unit
+        die("key-gen: not run by a systemd unit as the gateway's account")
+    if os.environ.get("DECDN_SELF_UPDATE_CHECK") != "0":
+        die("key-gen: DECDN_SELF_UPDATE_CHECK is not 0")
     read_nonempty(pw, "key-gen: password file")
     os.makedirs(out, exist_ok=True)
     for name, body in (("keystore.json", '{"molecule": "stub keystore"}\n'), ("node.secret", "stub\n")):
