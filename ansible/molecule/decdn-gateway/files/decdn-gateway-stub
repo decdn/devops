@@ -53,7 +53,7 @@ BLOCKCHAIN_KEYS = {
 }
 IDENTITY_KEYS = {"region"}
 REGION = re.compile(r"^[A-Z]{2}$")
-BYTES =re.compile(r"^[0-9]+([KMG]i?B?|B)?$", re.I)
+BYTES = re.compile(r"^[0-9]+([KMG]i?B?|B)?$", re.I)
 HASH32 = re.compile(r"^[a-z2-7]{52}$")
 NS = re.compile(r"^[1-9][0-9]*$")
 
