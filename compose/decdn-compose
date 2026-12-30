@@ -199,7 +199,7 @@ PORTS: dict[str, tuple[tuple[str, int], ...]] = {
     "alloy": (("tcp", 12345), ("tcp", 4317), ("tcp", 4318)),
 }
 
-# The keys iroh-relay 1.3.0 deserialises (iroh-relay/src/main.rs: Config, TlsConfig,
+# The keys iroh-relay 1.6.0 deserialises (iroh-relay/src/main.rs: Config, TlsConfig,
 # Limits), the same sets as the role's molecule stub
 # (ansible/molecule/iroh-relay/files/iroh-relay-stub; the unit tests compare them).
 # The binary ignores any other key, so a typo would silently drop a setting.
@@ -213,7 +213,10 @@ RELAY_KEYS: dict[str, set[str]] = {
         "enable_metrics",
         "metrics_bind_addr",
         "key_cache_capacity",
+        "listen_backlog",
         "access",
+        "relay_urls",
+        "min_protocol_version",
     },
     "[tls]": {
         "https_bind_addr",
@@ -1595,7 +1598,7 @@ def relay_problems(path: Path) -> list[str]:
             return
         extra = sorted(set(table) - RELAY_KEYS[section])
         if extra:
-            out.append(f"{where} unknown key(s) in {section}: {', '.join(extra)} (iroh-relay 1.3.0 would ignore them)")
+            out.append(f"{where} unknown key(s) in {section}: {', '.join(extra)} (iroh-relay 1.6.0 would ignore them)")
 
     unknown("the top level", cfg)
     tls = cfg.get("tls")
