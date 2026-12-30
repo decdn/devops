@@ -38,6 +38,8 @@
         replace: '\1decdn_region: "DE"'
       - regexp: '^(\s*)decdn_cache_origin_url: "CHANGE_ME".*$'
         replace: '\1decdn_cache_origin_url: "https://content.example.invalid/"'
+      - regexp: '^(\s*)decdn_cache_origin_namespaces: \[CHANGE_ME\].*$'
+        replace: '\1decdn_cache_origin_namespaces: [1]'
       # sponsord
       - regexp: '^(\s*)sponsord_install_method: release$'
         replace: '\1sponsord_install_method: release\n\1sponsord_version: "0.0.0-molecule-stub"'

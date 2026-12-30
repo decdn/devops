@@ -9,10 +9,12 @@ operators that serve each namespace as **origins**
 You take your steps with the `decdn` CLI, not with this repository
 ([Appendix: Binaries](https://github.com/decdn/decdn/blob/main/adr/appendix-binaries.md)):
 `decdn publish namespace create`, `decdn publish assign` (`OriginAssignment.addOrigin`),
-`decdn publish revoke` (`removeOrigin`), and `decdn origin import`, which writes
-content into a local directory in the layout an origin reads: point an `fs` origin at
-it, or sync it to an S3 bucket (the layouts are the same). It does not write to S3 or
-an HTTP store itself. The vetting itself is governance's.
+`decdn publish revoke` (`removeOrigin`), and `decdn origin index <root>`, which indexes
+your files where they already are: it writes one `.decdn/{hh}/{H}.meta` per blob next to
+them, in a local directory or an S3 bucket (`s3://bucket/prefix`). Point an `fs`, `s3`
+or `http` origin at the indexed root, and list the namespace ids it serves in the
+origin's `namespaces` (in Ansible, `decdn_cache_origin_namespaces`). The vetting itself
+is governance's.
 
 This repository deploys what a publisher runs. Node operators who only run cache nodes
 should read [`node-operators.md`](node-operators.md) instead.

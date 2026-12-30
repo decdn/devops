@@ -10,6 +10,7 @@
 # host_vars when they differ. Full list: roles/decdn_node/defaults/main.yml.
 #
 # decdn_cache_origin_kind: s3
+# decdn_cache_origin_namespaces: [1]   # required: the namespace ids the root serves
 # decdn_cache_origin_s3_bucket: my-namespace-content
 # decdn_cache_origin_s3_region: eu-central-1
 # decdn_cache_origin_s3_endpoint_url: ""   # R2/B2/MinIO; omit for AWS

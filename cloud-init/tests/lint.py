@@ -361,6 +361,15 @@ def check_inventory(inventory):
 
         def filled(v):
             return isinstance(v, str) and v != ""
+
+        def namespaces_ok(v):
+            # The role's assert: a non-empty list of distinct positive integers. The
+            # template's CHANGE_ME placeholder stands in for an id.
+            if not isinstance(v, list) or not v:
+                return False
+            ids = [n for n in v if n != "CHANGE_ME"]
+            return (all(isinstance(n, int) and not isinstance(n, bool) and n > 0 for n in ids)
+                    and len(set(ids)) == len(ids))
         if isinstance(origins, list) and origins:
             for i, o in enumerate(origins):
                 k = o.get("kind") if isinstance(o, dict) else None
@@ -370,6 +379,9 @@ def check_inventory(inventory):
                 elif not all(filled(o.get(f)) for f in ORIGIN_KINDS[k][1]):
                     violation(f"inventory: decdn_origin_nodes.vars.decdn_cache_origins[{i}] ({k}) needs "
                               f"{' and '.join(ORIGIN_KINDS[k][1])}")
+                elif not namespaces_ok(o.get("namespaces")):
+                    violation(f"inventory: decdn_origin_nodes.vars.decdn_cache_origins[{i}] needs namespaces: "
+                              "a non-empty list of distinct positive integers")
         elif not filled(kind):
             violation("inventory: decdn_origin_nodes.vars needs an origin backend: decdn_cache_origin_kind "
                       "(http, fs or s3) and its fields, or decdn_cache_origins")
@@ -378,6 +390,9 @@ def check_inventory(inventory):
         elif not all(filled(ov.get(f)) for f in ORIGIN_KINDS[kind][0]):
             violation(f"inventory: decdn_origin_nodes.vars: an origin of kind {kind} needs "
                       f"{' and '.join(ORIGIN_KINDS[kind][0])}")
+        elif not namespaces_ok(ov.get("decdn_cache_origin_namespaces")):
+            violation("inventory: decdn_origin_nodes.vars.decdn_cache_origin_namespaces must be a non-empty "
+                      "list of distinct positive integers (the namespace ids the origin serves)")
     for g, prefix in (("sponsord_hosts", "sponsord"), ("sponsord_onramp_hosts", "sponsord_onramp")):
         if g not in gv:
             continue

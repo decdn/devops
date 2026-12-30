@@ -57,6 +57,9 @@ decdn_network: arbitrum-sepolia
 # playbooks/origin.yml refuses a decdn_origin_nodes host without a backend.
 decdn_cache_origin_kind: "http"
 decdn_cache_origin_url: "https://your-origin.example/"
+# MUST-EDIT — the namespace ids this root serves (required with any backend). Index
+# the root first with `decdn origin index <root>`; an unindexed root serves nothing.
+decdn_cache_origin_namespaces: [1]
 # Being configured is not being recognised: the namespace's publisher seats this
 # node's operator with OriginAssignment.addOrigin (decdn/adr/011-content-takedown.md,
 # Origin Assignment Authority). With a backend set, the node serves only what the

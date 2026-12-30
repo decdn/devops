@@ -222,7 +222,8 @@ Until then it serves its bytes as a cache does.
 2. **Fill in the user-data.** Replace every `CHANGE_ME`: `DEVOPS_REF`,
    `baseline_sudo_users` and `decdn_region` (as for a node), the origin backend
    (`decdn_cache_origin_url` for an http store; or `decdn_cache_origin_kind: s3` with
-   its bucket and region, or `fs` with a path, as the template's comment shows),
+   its bucket and region, or `fs` with a path, as the template's comment shows), the
+   namespace ids that origin serves (`decdn_cache_origin_namespaces`, e.g. `[1]`),
    `sponsord_pool_id`, `sponsord_onramp_domain`, `sponsord_onramp_acme_email`,
    `sponsord_onramp_rpc_url` and `sponsord_onramp_turnstile_sitekey`.
    - `sponsord_onramp_rpc_url` is served to every user, so it must be a **public**
