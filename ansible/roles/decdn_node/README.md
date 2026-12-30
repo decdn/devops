@@ -34,9 +34,9 @@ Per the deCDN node-onboarding ADR (019), a node only serves paid traffic after
   on `/metrics` (see [Readiness](#readiness)).
 - **Operator (manual, NOT automated here):** Phase 1 **key material** (generate the
   node + eth keys) and Phase 2 **on-chain** (fund + stake the wallet, register the
-  node). These are no longer raw contract calls — upstream shipped a guided
-  onboarding CLI, `decdn setup`, over the `decdn node bond` / `register`
-  primitives (`unbond` / `deregister` are the exit path, which setup never calls).
+  node). Upstream's guided onboarding CLI, `decdn setup`, runs the
+  `decdn node declare` / `deposit fund` / `register` primitives
+  (`deposit withdraw` / `deregister` are the exit path, which setup never calls).
   See [On-chain onboarding](#on-chain-onboarding).
 
 ## Prerequisites
