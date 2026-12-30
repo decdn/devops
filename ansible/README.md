@@ -437,9 +437,6 @@ once its owner points it there. Put it on a host of its own (or beside a node) i
   the host). nginx also limits `PUT /_pointer` per client address.
   `decdn_gateway_hosts` excludes `sponsord_onramp_hosts`, `iroh_relay_hosts` and
   `iroh_dns_server_hosts` (all want 443).
-- **Namespace-hint hosts** (`<ns>.<hash32>.<domain>`, where the gateway's `?ns=`
-  redirect lands) have no certificate: no wildcard covers two labels
-  (decdn/decdn#2784).
 - **Back up** the wallet and the namespace pointers (`make backup`).
 - **Observability:** with Grafana Cloud on, Alloy scrapes it on hosts in
   `decdn_gateway_hosts`. Its dashboard and alert rules are in
