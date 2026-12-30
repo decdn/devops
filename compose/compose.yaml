@@ -232,13 +232,13 @@ services:
   iroh-relay:
     <<: *hardened
     profiles: [relay]
-    # The official image, n0computer/iroh-relay v1.3.0 (the role's
+    # The official image, n0computer/iroh-relay v1.6.0 (the role's
     # iroh_relay_version, the iroh decdn builds against), pinned by its multi-arch
     # index digest. Upstream signs neither the image nor the release tarball, so the
     # digest is all that vouches for it, as the sha256 pin does on the Ansible path.
     # It is upstream's musl build on Alpine; the role installs the gnu build, whose
     # glibc allocator serves a busy relay better.
-    image: ${IROH_RELAY_IMAGE_REPO:-docker.io/n0computer/iroh-relay}@${IROH_RELAY_IMAGE_DIGEST:-sha256:7a51e3826531dba5eee73d8b48a8f27284684d98c4d0da271d99127cc43b9d57}
+    image: ${IROH_RELAY_IMAGE_REPO:-docker.io/n0computer/iroh-relay}@${IROH_RELAY_IMAGE_DIGEST:-sha256:2afcc01c0176e61667f31e9f7e9f4bee6b9255132001e5f267ec2d78e409b8a8}
     # uid 0: the exception to the non-root rule, with the DNS server (README.md,
     # Security notes). The relay binds tcp/80, tcp/443 and udp/7842 itself
     # (TLS-ALPN-01 and QUIC address discovery need its certificate in-process, so

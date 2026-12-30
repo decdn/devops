@@ -20,7 +20,7 @@
       - iroh_relay_version is string
       - iroh_relay_version is match('^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$')
     fail_msg: >-
-      iroh_relay_version must be an iroh release version such as "1.3.0" (the
+      iroh_relay_version must be an iroh release version such as "1.6.0" (the
       v<version> tag of n0-computer/iroh); got "{{ iroh_relay_version }}". Keep it on
       the iroh version decdn builds against.
   when: iroh_relay_install_method == "release"

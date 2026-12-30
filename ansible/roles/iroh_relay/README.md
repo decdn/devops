@@ -180,8 +180,8 @@ list the IDs.
 | `iroh_relay_acme_contact` | `""` (**required**) | The Let's Encrypt account's email address, without `mailto:`. |
 | `iroh_relay_acme_staging` | `false` | Use Let's Encrypt's staging CA. Its certificates are untrusted. |
 | `iroh_relay_install_method` | `release` | `release` or `manual`. |
-| `iroh_relay_version` | `1.3.0` | The iroh release. Keep it on the iroh version decdn builds against (`decdn/Cargo.lock`). |
-| `iroh_relay_sha256` | the v1.3.0 digests | Per-target sha256 of the release tarball. Bump it together with the version. |
+| `iroh_relay_version` | `1.6.0` | The iroh release. Keep it on the iroh version decdn builds against (`decdn/Cargo.lock`). |
+| `iroh_relay_sha256` | the v1.6.0 digests | Per-target sha256 of the release tarball. Bump it together with the version. |
 | `iroh_relay_manual_bin_src` | `""` | `manual`: the control-machine path to the binary. |
 | `iroh_relay_bind_address` | `::` | The public address for 80, 443 and 7842: `::` (every address, IPv4 included on a dual-stack host with `net.ipv6.bindv6only=0`), `0.0.0.0` (an IPv4-only host or kernel), or one of the host's own unicast addresses. |
 | `iroh_relay_enable_quic_addr_discovery` | `true` | QUIC address discovery on udp/7842 (iroh-relay leaves it off by default). Set it in inventory: the firewall hole follows it. |
@@ -258,7 +258,7 @@ check of your own.
 
 - `molecule/iroh-relay` converges `playbooks/iroh_relay.yml` against a stub relay
   on Debian 12 and Ubuntu 24.04. A molecule CA stands in for Let's Encrypt. The
-  stub enforces the startup contract: only the config keys iroh-relay 1.3.0 knows,
+  stub enforces the startup contract: only the config keys iroh-relay 1.6.0 knows,
   LetsEncrypt TLS, loopback metrics, and the rest.
   - The converge proves the unit's hardening and capability, the gate and the
     certificate check.
@@ -292,11 +292,13 @@ check of your own.
   checklist is under [Day 2](#day-2), **Upgrades**):
   - **A real Let's Encrypt issuance.** The molecule CA stands in for it.
   - **The real binary with an allowlist.** The stub checks the
-    `access = { allowlist = [...] }` shape, not that iroh-relay parses it or
-    refuses an unlisted endpoint. The v1.3.0 digests were checked against the
-    release assets, and the binary was run once on Debian 12 (it stayed up with
-    ACME unreachable), but that run predates the allowlist and used
-    `access = "everyone"`.
+    `access = { allowlist = [...] }` shape, not that iroh-relay refuses an
+    unlisted endpoint at run time. The v1.6.0 digests were checked against the
+    release assets. A 1.6.0 binary was run in `--dev` mode on the rendered
+    allowlist config: it parsed the allowlist (a 64-char hex endpoint id; a
+    malformed entry made it exit with a config error) and served on the http
+    port. TLS/ACME and the run-time refusal of an unlisted endpoint stay
+    untested here.
   - **The real `decdn whoami` on a separate node host.** The stand-in `decdn` is a
     shell script on the relay host itself. Three things are untested: the real
     CLI's output and exit codes (with a `keystore.json` present, too);

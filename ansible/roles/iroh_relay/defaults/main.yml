@@ -26,13 +26,13 @@ iroh_relay_manual_bin_src: ""             # manual: control-machine path to the 
 # relay and clients speak the same protocol. Bump the version and every digest
 # together: the digests are the release API's per-asset sha256
 # (gh release view v<version> -R n0-computer/iroh --json assets).
-iroh_relay_version: "1.3.0"
+iroh_relay_version: "1.6.0"
 iroh_relay_release_base: "https://github.com/n0-computer/iroh/releases/download"
 # Derived from the host's gathered architecture (vars/main.yml).
 iroh_relay_target: "{{ _iroh_relay_arch_targets.get(ansible_facts.get('architecture', ''), '') }}"
 iroh_relay_sha256:
-  x86_64-unknown-linux-gnu: 50e0158f6b9aefc95b45b515485d3b94d786fb1bfa4155d25937c71b81905f8f
-  aarch64-unknown-linux-gnu: 94161582a616aae4e28242b6c126ab4b0bbae38a051cd90952d34a06301eac6c
+  x86_64-unknown-linux-gnu: 149b6a332c364e028114aa039c0f6c686869b90721f3d01b2e2e7dd94bddd08d
+  aarch64-unknown-linux-gnu: c1d10294819c37b279a4ce2e88c465ce428ec89e8d6aa790ae5ebc9c17121261
 
 # --- Public name + certificate ------------------------------------------------------
 # REQUIRED. The DNS name nodes reach the relay at (decdn_relay_urls:
