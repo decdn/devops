@@ -239,14 +239,22 @@ RELAY_PLACEHOLDERS = {"hostname": "relay.example.org", "contact": "admin@example
 # One series the relay always exports (monitoring/iroh-relay/exported-metrics.txt).
 RELAY_GATE_METRIC = "relayserver_accepts_total"
 
-# The keys iroh-dns-server 1.6.0 deserialises (iroh-dns-server/src/config.rs), the
-# same sets as the role's molecule stub
+# The keys iroh-dns-server 1.6.0 deserialises (iroh-dns-server/src/config.rs, http.rs,
+# dns.rs), the same sets as the role's molecule stub
 # (ansible/molecule/iroh-dns-server/files/iroh-dns-server-stub; the unit tests
 # compare them). It too ignores any other key.
 DNS_KEYS: dict[str, set[str]] = {
     "the top level": {"http", "https", "dns", "metrics", "mainline", "zone_store", "pkarr_put_rate_limit", "data_dir"},
-    "[http]": {"port", "bind_addr"},
-    "[https]": {"port", "bind_addr", "domains", "cert_mode", "letsencrypt_contact", "letsencrypt_prod"},
+    "[http]": {"port", "bind_addr", "listen_backlog"},
+    "[https]": {
+        "port",
+        "bind_addr",
+        "listen_backlog",
+        "domains",
+        "cert_mode",
+        "letsencrypt_contact",
+        "letsencrypt_prod",
+    },
     "[dns]": {"port", "bind_addr", "default_soa", "default_ttl", "origins", "rr_a", "rr_aaaa", "rr_ns"},
     "[metrics]": {"disabled", "bind_addr"},
     "[mainline]": {"enabled", "bootstrap"},

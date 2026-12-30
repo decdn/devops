@@ -1,5 +1,6 @@
 # The /metrics exposition of iroh-dns-server 1.3.0 (n0-computer/iroh, x86_64-unknown-linux-gnu
 # release asset), captured from a fresh process with no traffic, so every value is 0.
+# iroh-dns-server/src/metrics.rs is identical in 1.6.0, the version the role pins.
 # Every dns_server_* name a dashboard or rule in this directory uses must appear
 # here (`make lint-helm` checks). Re-capture on an iroh_dns_server_version bump, with
 # a config like the role's on unprivileged ports ([dns] port, [http] port, no [https],

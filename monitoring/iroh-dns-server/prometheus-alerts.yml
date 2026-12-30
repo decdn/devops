@@ -62,7 +62,7 @@ groups:
             the job="iroh-dns-server" selector if your scrape job is named
             differently.
 
-      # A rise against the server's own last day, not a share of lookups. In 1.3.0
+      # A rise against the server's own last day, not a share of lookups. In 1.6.0
       # dns_lookup_error counts every answer other than NOERROR and NXDOMAIN: a
       # REFUSED (the record store failing: node_zone_handler maps a store error to
       # REFUSED, not SERVFAIL) and a NOTIMP (a non-query opcode, such as an UPDATE

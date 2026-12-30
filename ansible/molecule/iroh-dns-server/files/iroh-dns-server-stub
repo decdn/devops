@@ -9,7 +9,7 @@ without Let's Encrypt or a delegated zone (a container has neither):
   * `--config <file>` -> enforce the startup contract, then serve until SIGINT
     (the unit's KillSignal) or SIGTERM:
       - the file exists and parses as TOML holding ONLY keys iroh-dns-server
-        1.3.0's Config knows (iroh-dns-server/src/config.rs, http.rs, dns.rs:
+        1.6.0's Config knows (iroh-dns-server/src/config.rs, http.rs, dns.rs:
         Config, HttpConfig, HttpsConfig, DnsConfig, MetricsConfig, MainlineConfig,
         StoreConfig), with the keys it requires. The real binary ignores an
         unknown key, so a typo in the role's template would silently drop a
@@ -18,7 +18,7 @@ without Let's Encrypt or a delegated zone (a container has neither):
         letsencrypt_prod; a writable data_dir (a probe file is written there,
         which also proves the unit's StateDirectory); metrics on and on loopback;
         the plain-http listener on loopback; every origin fully qualified, "."
-        among them (1.3.0 refuses to start without it, and answers no apex record
+        among them (1.6.0 refuses to start without it, and answers no apex record
         for an unqualified origin); a seven-field SOA; the rate limit "simple" or
         "disabled"; the zone store's four keys;
       - RUST_LOG and NO_COLOR are set (the unit must set both).
@@ -61,11 +61,12 @@ EXIT_AFTER_SECONDS = 2
 # unit's DynamicUser.
 CERT = "/etc/iroh-dns-server-molecule/dns.crt"
 KEY = "/etc/iroh-dns-server-molecule/dns.key"
-# The exact key sets iroh-dns-server 1.3.0 deserialises, and the ones it requires.
+# The exact key sets iroh-dns-server 1.6.0 deserialises, and the ones it requires.
 TOP_KEYS = {"http", "https", "dns", "metrics", "mainline", "zone_store",
             "pkarr_put_rate_limit", "data_dir"}
-HTTP_KEYS = {"port", "bind_addr"}
-HTTPS_KEYS = {"port", "bind_addr", "domains", "cert_mode", "letsencrypt_contact", "letsencrypt_prod"}
+HTTP_KEYS = {"port", "bind_addr", "listen_backlog"}
+HTTPS_KEYS = {"port", "bind_addr", "listen_backlog", "domains", "cert_mode", "letsencrypt_contact",
+              "letsencrypt_prod"}
 DNS_KEYS = {"port", "bind_addr", "default_soa", "default_ttl", "origins", "rr_a", "rr_aaaa", "rr_ns"}
 METRICS_KEYS = {"disabled", "bind_addr"}
 MAINLINE_KEYS = {"enabled", "bootstrap"}
@@ -181,7 +182,7 @@ def check_config(path):
         die('new authority: SOA record must be present: . ("." must be an origin)')
     for o in origins:
         if o != "." and not NAME.fullmatch(o):
-            die(f"dns origin {o!r} is not fully qualified: 1.3.0 answers no apex record for it")
+            die(f"dns origin {o!r} is not fully qualified: 1.6.0 answers no apex record for it")
     soa = dns["default_soa"]
     if not isinstance(soa, str) or len(soa.split()) != 7 or not all(f.isdigit() for f in soa.split()[2:]):
         die(f"Couldn't parse SOA: {soa!r}")

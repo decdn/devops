@@ -165,8 +165,9 @@ origin too.
 - **Anyone can publish.** The pkarr relay stores any validly signed record; there
   is no allowlist upstream. What bounds it: the rate limit on `PUT /pkarr` (a burst
   of 2, then one every 4 seconds), keyed per IPv4 address and per IPv6 /64, and the
-  7-day eviction, which follows the time the server received a record. The store
-  itself has no hard size cap.
+  7-day eviction, which counts from the earlier of the record's own timestamp and
+  the time the server received it, so a future timestamp does not delay it. The
+  store itself has no hard size cap.
 - **The rate limit keys on the client address.** `simple` keys on the connection's
   peer address, per IPv4 address and per IPv6 /64. `smart`, which upstream documents
   as reading `X-Forwarded-For`, is refused: with no proxy in front, a client could
