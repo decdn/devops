@@ -214,13 +214,12 @@
                _is_int(bc.get("redeem_threshold_micro_usdc"))
                and bc.get("redeem_threshold_micro_usdc") == 50000000),
               # Floats must render as TOML floats, not ints or strings.
-              ("cache.serve_economics.discount (bare float)",
-               _is_float(cache.get("serve_economics", {}).get("discount"))
-               and cache.get("serve_economics", {}).get("discount") == 0.25),
+              ("cache.origin_retry.jitter_ratio (bare float)",
+               _is_float(cache.get("origin_retry", {}).get("jitter_ratio"))
+               and cache.get("origin_retry", {}).get("jitter_ratio") == 0.25),
               # One assertion per NEW sub-table: proves each header was emitted and
               # that the value landed inside it.
               ("cache.tinylfu", cache.get("tinylfu", {}).get("sketch_bytes") == 524288),
-              ("cache.serve_economics", cache.get("serve_economics", {}).get("n_max") == 32),
               ("cache.origin_retry", cache.get("origin_retry", {}).get("max_retries") == 5),
               ("cache.circuit_breaker", cache.get("circuit_breaker", {}).get("enabled") is False),
               ("load_shed", shed.get("per_client_serve_cap") == 16),

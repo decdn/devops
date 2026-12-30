@@ -38,7 +38,6 @@ STRUCT_PATHS = {
     "BlockchainConfig": "blockchain",
     "CacheConfig": "cache",
     "TinyLfuConfig": "cache.tinylfu",
-    "ServeEconomicsConfig": "cache.serve_economics",
     "RetryPolicy": "cache.origin_retry",
     "CircuitBreakerPolicy": "cache.circuit_breaker",
     "PaymentConfig": "payment",

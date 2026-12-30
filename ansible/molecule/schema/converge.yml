@@ -98,11 +98,6 @@
     decdn_tinylfu_promotion_threshold: 3
     decdn_tinylfu_probation_target_pct: 20
     decdn_tinylfu_aging_halflife_sec: 900
-    decdn_serve_economics_policy: "margin"
-    decdn_serve_economics_discount: 0.25
-    decdn_serve_economics_n_max: 32
-    decdn_serve_economics_warming_budget: 1000000
-    decdn_serve_economics_warming_refill: 100
     decdn_origin_retry_max_retries: 5
     decdn_origin_retry_initial_backoff_ms: 200
     decdn_origin_retry_max_backoff_ms: 20000

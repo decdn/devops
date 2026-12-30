@@ -218,25 +218,6 @@ probation_target_pct = {{ decdn_tinylfu_probation_target_pct | int }}
 aging_halflife_sec = {{ decdn_tinylfu_aging_halflife_sec | int }}
 {% endif %}
 {% endif %}
-{% if decdn_serve_economics_policy not in ["", none] or decdn_serve_economics_discount not in ["", none] or decdn_serve_economics_n_max not in ["", none] or decdn_serve_economics_warming_budget not in ["", none] or decdn_serve_economics_warming_refill not in ["", none] %}
-
-[cache.serve_economics]
-{% if decdn_serve_economics_policy not in ["", none] %}
-policy = "{{ decdn_serve_economics_policy }}"
-{% endif %}
-{% if decdn_serve_economics_discount not in ["", none] %}
-discount = {{ decdn_serve_economics_discount | float }}
-{% endif %}
-{% if decdn_serve_economics_n_max not in ["", none] %}
-n_max = {{ decdn_serve_economics_n_max | int }}
-{% endif %}
-{% if decdn_serve_economics_warming_budget not in ["", none] %}
-warming_budget = {{ decdn_serve_economics_warming_budget | int }}
-{% endif %}
-{% if decdn_serve_economics_warming_refill not in ["", none] %}
-warming_refill = {{ decdn_serve_economics_warming_refill | int }}
-{% endif %}
-{% endif %}
 {% if decdn_origin_retry_max_retries not in ["", none] or decdn_origin_retry_initial_backoff_ms not in ["", none] or decdn_origin_retry_max_backoff_ms not in ["", none] or decdn_origin_retry_jitter_ratio not in ["", none] or decdn_origin_retry_buffered_max_bytes not in ["", none] %}
 
 [cache.origin_retry]

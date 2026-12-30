@@ -65,11 +65,10 @@
     decdn_redeem_threshold_micro_usdc: 50000000
     # A float knob: `| float` must render a bare TOML float, and verify.yml's type
     # guards have to accept float (not just int) for it.
-    decdn_serve_economics_discount: 0.25
+    decdn_origin_retry_jitter_ratio: 0.25
     # One knob per NEW sub-table, so each table's header actually gets emitted and
     # verify.yml can prove the scalar [cache] keys did not fall into it.
     decdn_tinylfu_sketch_bytes: 524288
-    decdn_serve_economics_n_max: 32
     decdn_origin_retry_max_retries: 5
     decdn_circuit_breaker_enabled: false
     decdn_load_shed_per_client_serve_cap: 16

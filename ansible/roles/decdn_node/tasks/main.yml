@@ -797,9 +797,8 @@
         decdn_node_pull_stall_window_sec, decdn_node_pull_min_throughput_bps,
         decdn_tinylfu_sketch_bytes, decdn_tinylfu_promotion_threshold,
         decdn_tinylfu_probation_target_pct, decdn_tinylfu_aging_halflife_sec,
-        decdn_serve_economics_n_max, decdn_serve_economics_warming_budget,
-        decdn_serve_economics_warming_refill, decdn_origin_retry_max_retries,
-        decdn_origin_retry_initial_backoff_ms, decdn_origin_retry_max_backoff_ms,
+        decdn_origin_retry_max_retries, decdn_origin_retry_initial_backoff_ms,
+        decdn_origin_retry_max_backoff_ms,
         decdn_origin_retry_buffered_max_bytes, decdn_circuit_breaker_failure_threshold,
         decdn_circuit_breaker_cooldown_ms, decdn_circuit_breaker_half_open_max_calls,
         decdn_security_max_concurrent_handlers, decdn_load_shed_egress_budget_mbps,
@@ -818,7 +817,6 @@
       {{ item.name }} must be a non-negative number (it templates through `| float`
       into a bare TOML float). Got "{{ item.value }}". Leave it "" to omit the key.
   loop:
-    - {name: decdn_serve_economics_discount, value: "{{ decdn_serve_economics_discount }}"}
     - {name: decdn_origin_retry_jitter_ratio, value: "{{ decdn_origin_retry_jitter_ratio }}"}
   loop_control:
     label: "{{ item.name }}"
@@ -869,14 +867,11 @@
     fail_msg: >-
       {{ item.name }} must be one of {{ item.allowed | join(' | ') }}
       (got "{{ item.value }}"), or "" to take the daemon default.
-  # Every allowed value is QUOTED. YAML 1.1 parses a bare `off` (and `on`, `no`,
-  # `yes`) as a boolean, so `allowed: [off, margin]` would become [False, "margin"]
-  # and the string "off" could never match — silently rejecting a valid policy.
+  # Every allowed value is QUOTED. YAML 1.1 parses a bare `off`, `on`, `no` or `yes`
+  # as a boolean, so an unquoted one could never match the string an operator sets.
   loop:
     - {name: decdn_eviction_policy, value: "{{ decdn_eviction_policy }}", allowed: ["lru", "tinylfu"]}
     - {name: decdn_admission_policy, value: "{{ decdn_admission_policy }}", allowed: ["always", "tinylfu"]}
-    - {name: decdn_serve_economics_policy, value: "{{ decdn_serve_economics_policy }}",
-       allowed: ["off", "margin"]}
     - {name: decdn_load_shed_policy, value: "{{ decdn_load_shed_policy }}",
        allowed: ["resource-pressure", "always-admit"]}
     - {name: decdn_log_format, value: "{{ decdn_log_format }}", allowed: ["pretty", "json"]}
@@ -943,8 +938,7 @@
     - {name: decdn_tinylfu_probation_target_pct, value: "{{ decdn_tinylfu_probation_target_pct }}",
        min: 1, max: 50}
     # sketch_bytes has a HARD FLOOR: below it the daemon errors out at config load.
-    # The floor bites on the stock lru/always policies too, because the default
-    # serve_economics policy ("margin") builds the same sketch (#1803 review).
+    # The check runs on the stock lru/always policies too.
     - {name: decdn_tinylfu_sketch_bytes, value: "{{ decdn_tinylfu_sketch_bytes }}",
        min: 16384, max: 9223372036854775807}
     - {name: decdn_origin_retry_buffered_max_bytes, value: "{{ decdn_origin_retry_buffered_max_bytes }}",

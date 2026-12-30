@@ -233,12 +233,10 @@ decdn_disk_headroom_mb: ""
 # is a plain `advertised > max_blob_bytes`, so 0 refuses every own-origin blob with a
 # size hint.
 decdn_max_blob_size_mb: 1024    # 1 GB
-# Buyer-side ABSOLUTE per-MB rate ceiling for paid pulls (#1375) — what this node
-# will accept a provider to quote on a cache-miss pull, on top of the always-applied
-# probe-relative bound. Buyer-side only: it does not constrain this node's own SELLER
-# quote (decdn_rate_per_mb), which the delivery floor never clamps but which the wire
-# caps at MAX_RATE_PER_MB = 1000 (ADR 005 §Rate bounds, ADR 019 §Step 3.3) — upstream
-# refuses a config above that. "" / 0 => unlimited.
+# The most this node pays another node per MB on a cache miss (ADR 041). "" => the
+# node's own sell rate (decdn_rate_per_mb), so it never pays more than it charges. An
+# explicit value wins, higher or lower. The value is literal: 0 buys only from a node
+# that quotes this one zero.
 decdn_max_rate_per_mb: ""
 # Cache tuning ("" / [] => omit + use the daemon default; an explicit 0 IS emitted —
 # 0 is meaningful here, e.g. gc_interval_sec = 0 disables the sweep and
@@ -268,19 +266,12 @@ decdn_eviction_tick_secs: ""          # daemon dflt 1; range 1..=60
 # Pluggable admission & eviction policies (ADR 040).
 decdn_eviction_policy: ""             # daemon dflt "lru"; "lru" | "tinylfu"
 decdn_admission_policy: ""            # daemon dflt "always"; "always" | "tinylfu"
-# TinyLFU sketch. sketch_bytes has a HARD FLOOR of 16384 — and the floor bites even
-# on the stock lru/always policies, because the default serve_economics policy
-# ("margin") builds the same sketch (#1803 review).
+# TinyLFU sketch. sketch_bytes has a HARD FLOOR of 16384, which the daemon checks at
+# load on the stock lru/always policies too.
 decdn_tinylfu_sketch_bytes: ""        # daemon dflt 262144; >= 16384
 decdn_tinylfu_promotion_threshold: ""  # daemon dflt 2
 decdn_tinylfu_probation_target_pct: ""  # daemon dflt 10; range 1..=50
 decdn_tinylfu_aging_halflife_sec: ""   # daemon dflt 600 (resolved but not yet consulted)
-# Refuse-to-serve economics (ADR 041) — when serving a miss is worth the egress.
-decdn_serve_economics_policy: ""          # daemon dflt "margin"; "off" | "margin"
-decdn_serve_economics_discount: ""        # daemon dflt 0.5 — a FLOAT in (0.0, 1.0], not bps
-decdn_serve_economics_n_max: ""           # daemon dflt 64
-decdn_serve_economics_warming_budget: ""  # daemon dflt 5000000
-decdn_serve_economics_warming_refill: ""  # daemon dflt 58
 # Origin fetch retry + circuit breaker ("" => daemon default).
 decdn_origin_retry_max_retries: ""         # daemon dflt 3
 decdn_origin_retry_initial_backoff_ms: ""  # daemon dflt 100

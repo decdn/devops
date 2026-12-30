@@ -3117,9 +3117,9 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "title": "Stream-while-store and warming credits",
+      "title": "Stream-while-store",
       "type": "timeseries",
-      "description": "Dropped credits never reached the allowance ledger \u2014 the queue was full or the aggregator was gone. Always conservative, never over-credits.",
+      "description": "Serves answered from the outboard in the local store, and range pulls that waited for a permit.",
       "targets": [
         {
           "datasource": {
@@ -3129,24 +3129,6 @@
           "expr": "sum(rate(decdn_local_outboard_serves_total{deployment_environment=\"$env\",region=~\"$region\",instance=~\"$instance\"}[$__rate_interval]))",
           "refId": "A",
           "legendFormat": "local outboard serves"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum(rate(decdn_warming_credits_applied_total{deployment_environment=\"$env\",region=~\"$region\",instance=~\"$instance\"}[$__rate_interval]))",
-          "refId": "B",
-          "legendFormat": "warming credits applied"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum(rate(decdn_warming_credits_dropped_total{deployment_environment=\"$env\",region=~\"$region\",instance=~\"$instance\"}[$__rate_interval]))",
-          "refId": "C",
-          "legendFormat": "warming credits dropped"
         },
         {
           "datasource": {
@@ -3384,7 +3366,7 @@
       },
       "title": "Unattributed stream failures",
       "type": "timeseries",
-      "description": "Seller-leg stream failures that no reason counter claims: rate(decdn_streams_failed_total{direction=\"inbound\"}) minus the siblings that each end exactly one inbound stream — every serve_stream_rejected_* reason (the stream-cap and timestamp-skew resets included), the unreadable request, the three midstream stops (pool and signer cap exhausted, and the blob cap on bytes held reached), the takedown termination, the rejected voucher, the spent proof budget, the declined quote (a requester that leaves before any voucher credits a byte, which includes the header handshake a downstream miss pull does not adopt), the mid-stream client abandon, the node fault, and the two serve rate-limit layers (per peer, global; decdn v0.3). decdn_serve_economics_refused_total is deliberately NOT subtracted: it is a buyer-leg gate that declines to buy from a candidate upstream, and ends no inbound stream. Expected 0. Any positive rate is a failure no reason claims, which is a bug: file it. The node crate's INBOUND_FAILURE_REASONS list and a test hold this expression to the code.",
+      "description": "Seller-leg stream failures that no reason counter claims: rate(decdn_streams_failed_total{direction=\"inbound\"}) minus the siblings that each end exactly one inbound stream — every serve_stream_rejected_* reason (the stream-cap and timestamp-skew resets included), the unreadable request, the three midstream stops (pool and signer cap exhausted, and the blob cap on bytes held reached), the takedown termination, the rejected voucher, the spent proof budget, the declined quote (a requester that leaves before any voucher credits a byte, which includes the header handshake a downstream miss pull does not adopt), the mid-stream client abandon, the node fault, and the two serve rate-limit layers (per peer, global; decdn v0.3). decdn_node_pull_rate_above_ceiling_total is deliberately NOT subtracted: it counts an upstream this node declines to buy from, and ends no inbound stream. Expected 0. Any positive rate is a failure no reason claims, which is a bug: file it. The node crate's INBOUND_FAILURE_REASONS list and a test hold this expression to the code.",
       "targets": [
         {
           "datasource": {
@@ -3487,27 +3469,18 @@
         "type": "prometheus",
         "uid": "${DS_PROMETHEUS}"
       },
-      "title": "Serve-economics buy refusals",
+      "title": "Quotes above the buy ceiling",
       "type": "timeseries",
-      "description": "ADR 041 buy-ceiling refusals on the cache-miss leg, split by regime. `warming` = the source still had allowance so the ceiling was the market price max(sell, amortized) and the market is above it (no local fix). `amortized` = the source's warming allowance is spent (or warming is off) so the ceiling is the grief-proof floor and this node's sell rate / margin config is too tight. The refusal signs the client NotFound, so it never reaches the wire and is visible only here.",
+      "description": "Upstreams refused on a cache miss because they quote above this node's buy ceiling (ADR 041): cache.max_rate_per_mb, or this node's own sell rate when that is unset. One count per upstream, also when the node then buys from a cheaper one. A miss with no upstream under the ceiling signs the client NotFound, so the price reason shows only here and as `over_ceiling` in the node's `serve-miss` log line. Sustained with cache-miss refusals rising beside it: the upstreams charge more than this node does.",
       "targets": [
         {
           "datasource": {
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "sum(rate(decdn_serve_economics_refused_warming_total{deployment_environment=\"$env\",region=~\"$region\",instance=~\"$instance\"}[$__rate_interval]))",
+          "expr": "sum(rate(decdn_node_pull_rate_above_ceiling_total{deployment_environment=\"$env\",region=~\"$region\",instance=~\"$instance\"}[$__rate_interval]))",
           "refId": "A",
-          "legendFormat": "warming (market too hot)"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum(rate(decdn_serve_economics_refused_amortized_total{deployment_environment=\"$env\",region=~\"$region\",instance=~\"$instance\"}[$__rate_interval]))",
-          "refId": "B",
-          "legendFormat": "amortized (economics too tight)"
+          "legendFormat": "upstreams refused"
         }
       ],
       "fieldConfig": {
@@ -3582,107 +3555,6 @@
         "y": 104
       },
       "id": 9005
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "title": "Warming allowance blocking",
-      "type": "timeseries",
-      "description": "ADR 041 per-source warming allowance being griefed down. `sources blocked` is how many upstream sources currently hold no allowance (gauge). `buys downgraded /s` is the rate of above-floor speculative buys forced to the amortized floor because a source's allowance was spent. Both stay at zero when warming is unconstrained; a sustained rate with a rising blocked count is real per-source loss, not a bug.",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "max(decdn_warming_sources_blocked{deployment_environment=\"$env\",region=~\"$region\",instance=~\"$instance\"})",
-          "refId": "A",
-          "legendFormat": "sources blocked"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "sum(rate(decdn_warming_speculative_blocked_total{deployment_environment=\"$env\",region=~\"$region\",instance=~\"$instance\"}[$__rate_interval]))",
-          "refId": "B",
-          "legendFormat": "buys downgraded /s"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": 0,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "linear",
-            "lineWidth": 2,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "auto",
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "short"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "multi",
-          "sort": "desc"
-        }
-      },
-      "gridPos": {
-        "h": 7,
-        "w": 8,
-        "x": 8,
-        "y": 104
-      },
-      "id": 9006
     },
     {
       "datasource": {
@@ -3908,8 +3780,8 @@
       "gridPos": {
         "h": 7,
         "w": 8,
-        "x": 0,
-        "y": 111
+        "x": 8,
+        "y": 104
       },
       "id": 9008
     },
@@ -4038,7 +3910,7 @@
         "h": 8,
         "w": 24,
         "x": 0,
-        "y": 118
+        "y": 111
       },
       "id": 9011
     },
@@ -4149,7 +4021,7 @@
         "h": 8,
         "w": 16,
         "x": 0,
-        "y": 126
+        "y": 119
       },
       "id": 9012
     },
@@ -4251,7 +4123,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 126
+        "y": 119
       },
       "id": 9013
     }
