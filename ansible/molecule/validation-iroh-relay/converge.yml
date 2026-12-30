@@ -599,6 +599,19 @@
             decdn_rejected: "{{ decdn_rejected + ['log-specifier'] }}"
           when: ansible_failed_task.name == "Validate iroh_relay_log_level"
 
+    - name: "Case protocol-version — an unknown relay protocol version floor"
+      block:
+        - name: Run iroh_relay with an unknown relay protocol version floor
+          ansible.builtin.include_role:
+            name: iroh_relay
+          vars:
+            iroh_relay_min_protocol_version: "v3"
+      rescue:
+        - name: Record protocol-version rejection (only if its assert failed)
+          ansible.builtin.set_fact:
+            decdn_rejected: "{{ decdn_rejected + ['protocol-version'] }}"
+          when: ansible_failed_task.name == "Validate the relay protocol version floor"
+
     - name: "Case cert-check — an unknown certificate-check mode"
       block:
         - name: Run iroh_relay with an unknown certificate-check mode
@@ -694,5 +707,6 @@
           - limit-nofile
           - log-space
           - log-specifier
+          - protocol-version
           - cert-check
           - port-squatter

@@ -172,6 +172,19 @@ list without the nodes. Collection users without this repo's playbook include
 `groups['decdn_nodes']`), or set `iroh_relay_allowlist_from_inventory: false` and
 list the IDs.
 
+## Protocol version
+
+iroh's relay wire protocol has three versions; v3 (iroh 1.6.0) binds each client's
+handshake signature to the relay URL it dialed, so a compromised relay cannot replay
+that signature to another relay. A node and relay both on iroh 1.6.0 negotiate v3
+automatically, so the version pin alone already gets the binding on honest connections.
+
+`iroh_relay_min_protocol_version` enforces a floor. Left `""` (default) the relay
+accepts any version. Set to `iroh-relay-v3` it refuses any node that cannot speak v3 —
+every pre-1.6.0 iroh client — and writes its own URL to `relay_urls` so it checks the
+binding against what nodes dial. Enable it only once **every** allowlisted node runs
+iroh 1.6.0 or newer; a node on an older iroh then loses this relay.
+
 ## Variables
 
 | Variable | Default | Purpose |
@@ -191,6 +204,7 @@ list the IDs.
 | `iroh_relay_allowlist_from_inventory` | `true` | `allowlist`: add every `decdn_nodes` host's ID (read by `playbooks/iroh_relay.yml`). |
 | `iroh_relay_allowlist_node_hosts` | `groups['decdn_nodes']` | The hosts whose IDs are read (not defined by the role; override in inventory). |
 | `iroh_relay_denylist` | `[]` | `denylist`: endpoint IDs refused service, same form. |
+| `iroh_relay_min_protocol_version` | `""` | `""` accepts any relay protocol version; `iroh-relay-v3` requires v3. See [Protocol version](#protocol-version). |
 | `iroh_relay_accept_conn_limit` / `_accept_conn_burst` | `""` | New connections per second server-wide, and the burst above that. `""` means unlimited. |
 | `iroh_relay_client_rx_bytes_per_second` / `_client_rx_max_burst_bytes` | `""` | Per-client receive rate and burst (at most 4294967295; a burst needs a rate). |
 | `iroh_relay_limit_nofile` | `65536` | The unit's `LimitNOFILE`. |

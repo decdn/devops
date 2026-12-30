@@ -87,6 +87,16 @@ iroh_relay_denylist: []                   # denylist: IDs refused service
 # node-ids); a node whose ID cannot be read fails the deploy. Which hosts:
 # iroh_relay_allowlist_node_hosts, default groups['decdn_nodes'].
 iroh_relay_allowlist_from_inventory: true
+# The minimum iroh relay wire-protocol version this relay accepts. "" (default)
+# accepts every version, so a node negotiates the highest it and this relay share:
+# v3 whenever both run iroh 1.6.0, which binds each client's handshake signature to
+# the URL it dialed, so a stolen signature cannot be replayed to another relay.
+# "iroh-relay-v3" REQUIRES v3: the relay then refuses any node that cannot speak it
+# (every pre-1.6.0 iroh client). Enable it only once every allowlisted node runs iroh
+# 1.6.0 or newer, or those nodes lose this relay. When set, the relay's own URL is
+# written to relay_urls ("https://<hostname>", what nodes dial) so it verifies the
+# binding against it.
+iroh_relay_min_protocol_version: ""       # "" (any) | "iroh-relay-v1" | "iroh-relay-v2" | "iroh-relay-v3"
 # Rate limits ("" = unlimited, iroh-relay's default):
 iroh_relay_accept_conn_limit: ""          # new connections per second, server-wide (a number)
 iroh_relay_accept_conn_burst: ""          # connections accepted above that rate in a burst

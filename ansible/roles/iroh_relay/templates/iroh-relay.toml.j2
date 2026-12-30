@@ -21,6 +21,13 @@ access = { denylist = {{ iroh_relay_denylist | list | tojson }} }
 {% else %}
 access = "everyone"
 {% endif %}
+{% if iroh_relay_min_protocol_version | length > 0 %}
+# v3 (iroh 1.6.0) binds each client's handshake signature to the URL it dialed, so a
+# stolen signature cannot be replayed to another relay. relay_urls is this relay's own
+# URL; it must match what nodes dial (decdn_relay_urls) for the binding to verify.
+relay_urls = ["https://{{ iroh_relay_hostname }}"]
+min_protocol_version = {{ iroh_relay_min_protocol_version | tojson }}
+{% endif %}
 
 [tls]
 https_bind_addr = {{ sock(iroh_relay_bind_address, _iroh_relay_ports.https) | tojson }}

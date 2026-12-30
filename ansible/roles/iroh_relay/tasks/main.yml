@@ -25,6 +25,16 @@
       the iroh version decdn builds against.
   when: iroh_relay_install_method == "release"
 
+- name: Validate the relay protocol version floor
+  ansible.builtin.assert:
+    that:
+      - iroh_relay_min_protocol_version in ["", "iroh-relay-v1", "iroh-relay-v2", "iroh-relay-v3"]
+    fail_msg: >-
+      iroh_relay_min_protocol_version must be "" (accept any version, the default) or
+      one of "iroh-relay-v1", "iroh-relay-v2", "iroh-relay-v3"; got
+      "{{ iroh_relay_min_protocol_version }}". Set "iroh-relay-v3" only once every
+      allowlisted node runs iroh 1.6.0 or newer, or it loses this relay.
+
 - name: Resolve the iroh-relay target triple
   when: iroh_relay_install_method == "release"
   block:
