@@ -287,11 +287,11 @@ services:
   iroh-dns-server:
     <<: *hardened
     profiles: [dns]
-    # The official image, n0computer/iroh-dns-server v1.3.0 (the role's
+    # The official image, n0computer/iroh-dns-server v1.6.0 (the role's
     # iroh_dns_server_version, the iroh decdn builds against), pinned by its
     # multi-arch index digest; unsigned upstream and a musl build on Alpine, as the
     # relay's.
-    image: ${IROH_DNS_SERVER_IMAGE_REPO:-docker.io/n0computer/iroh-dns-server}@${IROH_DNS_SERVER_IMAGE_DIGEST:-sha256:c76d204bdcd3a354de9bb2e30e43669bbd5c903ee5c8c62772d8dd42779701aa}
+    image: ${IROH_DNS_SERVER_IMAGE_REPO:-docker.io/n0computer/iroh-dns-server}@${IROH_DNS_SERVER_IMAGE_DIGEST:-sha256:e26d71b0a7e175150a5680b544dd9c712acf37fa4e6aca8e7103e4d78a60c4f5}
     # uid 0 holding NET_BIND_SERVICE alone, for the relay's reason: it binds tcp/443
     # (its own TLS-ALPN-01 certificate) and udp+tcp/53 itself on the host network.
     user: "0:0"

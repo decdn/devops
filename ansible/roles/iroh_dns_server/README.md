@@ -42,7 +42,7 @@ listener stay on loopback. This is the DNS server exception to AGENTS.md hard ru
 - **Templates `/etc/iroh-dns-server/config.toml`** (root `0644`; nothing secret in
   it) with every key the role relies on written out. iroh-dns-server ignores keys it
   does not know, so a typo would silently drop a setting; the molecule stub refuses
-  them. Two 1.3.0 behaviours shape the `[dns]` table:
+  them. Two 1.6.0 behaviours shape the `[dns]` table:
   - **`"."` is always an origin.** The server roots its static zone at the root and
     refuses to start without an SOA there (`SOA record must be present: .`), which
     is why upstream's examples list it. So `_iroh.<z32>.` also resolves on this
@@ -163,12 +163,14 @@ origin too.
   them, and every public query for an unknown key would start a DHT lookup from
   this host. It is off by default.
 - **Anyone can publish.** The pkarr relay stores any validly signed record; there
-  is no allowlist upstream. What bounds it: the per-address rate limit on
-  `PUT /pkarr` (a burst of 2, then one every 4 seconds) and the 7-day eviction.
-- **The rate limit keys on the peer address.** `smart`, which upstream documents
-  as reading `X-Forwarded-For`, is refused. With no proxy in front, a client could
-  forge that header to escape its limit. In 1.3.0, `smart` behaves exactly as
-  `simple` anyway, because the extractor it builds is discarded.
+  is no allowlist upstream. What bounds it: the rate limit on `PUT /pkarr` (a burst
+  of 2, then one every 4 seconds), keyed per IPv4 address and per IPv6 /64, and the
+  7-day eviction, which follows the time the server received a record. The store
+  itself has no hard size cap.
+- **The rate limit keys on the client address.** `simple` keys on the connection's
+  peer address, per IPv4 address and per IPv6 /64. `smart`, which upstream documents
+  as reading `X-Forwarded-For`, is refused: with no proxy in front, a client could
+  forge that header to key the limit on an address it picks.
 - **systemd-resolved.** The DNS listener binds one address (upstream takes one
   `bind_addr` for udp and tcp), by default the host's default IPv4 address, so the
   stub listener on `127.0.0.53` keeps resolving for the host. To serve DNS on IPv6
@@ -189,8 +191,8 @@ origin too.
 | `iroh_dns_server_acme_contact` | `""` (**required**) | The Let's Encrypt account's email address, without `mailto:`. |
 | `iroh_dns_server_acme_staging` | `false` | Use Let's Encrypt's staging CA. Its certificates are untrusted. |
 | `iroh_dns_server_install_method` | `release` | `release` or `manual`. |
-| `iroh_dns_server_version` | `1.3.0` | The iroh release. Keep it on the iroh version decdn builds against (`decdn/Cargo.lock`). |
-| `iroh_dns_server_sha256` | the v1.3.0 digests | Per-target sha256 of the release tarball. Bump it together with the version. |
+| `iroh_dns_server_version` | `1.6.0` | The iroh release. Keep it on the iroh version decdn builds against (`decdn/Cargo.lock`). |
+| `iroh_dns_server_sha256` | the v1.6.0 digests | Per-target sha256 of the release tarball. Bump it together with the version. |
 | `iroh_dns_server_manual_bin_src` | `""` | `manual`: the control-machine path to the binary. |
 | `iroh_dns_server_origins` | `[<hostname>]` | The zones node records are served under (at least one besides `"."`). Written fully qualified; `"."` is always added. |
 | `iroh_dns_server_rr_a` / `_rr_aaaa` | DNS bind address if public / `""` | The address records at each origin apex: the public addresses the glue names. |
@@ -267,7 +269,7 @@ a check of your own.
 - `molecule/iroh-dns-server` converges `playbooks/iroh_dns_server.yml` against a
   stub server on Debian 12 and Ubuntu 24.04. A molecule CA stands in for Let's
   Encrypt. The stub enforces the startup contract: only the config keys
-  iroh-dns-server 1.3.0 knows, the keys it requires, `"."` among fully qualified
+  iroh-dns-server 1.6.0 knows, the keys it requires, `"."` among fully qualified
   origins, Let's Encrypt with a contact, and loopback metrics and health. It
   answers SOA, NS, A and AAAA at the apex over udp and tcp. Its side effects prove
   the following:
@@ -290,10 +292,10 @@ a check of your own.
 - `tests/firewall-holes` pins the firewall holes per host shape;
   `tests/scripts-test.sh` runs the placement guard.
 - **Not covered by CI**, so it is checked by hand on every version bump:
-  - **The real binary and a real record.** The v1.3.0 digests were checked against
-    the release assets. The x86_64 binary was then run on a config rendered by this
+  - **The real binary and a real record.** The v1.6.0 digests were checked against
+    the release assets. A 1.6.0 binary was then run on a config rendered by this
     role (cert mode `self_signed`, unprivileged ports). It answered `/healthz` with
-    `1.3.0`, the apex SOA, NS and A over udp and tcp, and exported the gate's
+    `1.6.0`, the apex SOA, NS and A over udp and tcp, and exported the gate's
     metric. A pkarr `PUT` of a signed `_iroh` TXT record got a 204, and
     `dig TXT _iroh.<z32>.<origin>` returned the record over udp and tcp. To
     repeat it on a deployed server, point a node at it and run

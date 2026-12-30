@@ -25,13 +25,13 @@ iroh_dns_server_manual_bin_src: ""             # manual: control-machine path to
 # the record format matches what nodes publish. Bump the version and every digest
 # together: the digests are the release API's per-asset sha256
 # (gh release view v<version> -R n0-computer/iroh --json assets).
-iroh_dns_server_version: "1.3.0"
+iroh_dns_server_version: "1.6.0"
 iroh_dns_server_release_base: "https://github.com/n0-computer/iroh/releases/download"
 # Derived from the host's gathered architecture (vars/main.yml).
 iroh_dns_server_target: "{{ _iroh_dns_server_arch_targets.get(ansible_facts.get('architecture', ''), '') }}"
 iroh_dns_server_sha256:
-  x86_64-unknown-linux-gnu: e8d3ce15b532be13199abb39ba94badd91ef267ee23f738397983675cef967c6
-  aarch64-unknown-linux-gnu: 06b6a792ae52c071e842d6e4d0353b99c5082a65c62999b676562b3510de8cfc
+  x86_64-unknown-linux-gnu: ed6ad24cd74275b3dd270522d5c58f07816640c1553f36fea0c8561cda7127a8
+  aarch64-unknown-linux-gnu: 8c42744e55867267594d770a9f972eeda0fd12d90d8028898eaca5a6eea8274d
 
 # --- Public name + certificate ------------------------------------------------------
 # REQUIRED. The DNS name of the zone this server is authoritative for, and the name
@@ -52,7 +52,7 @@ iroh_dns_server_acme_staging: false
 # --- DNS zone ---------------------------------------------------------------------
 # The origins records are served under: _iroh.<z32>.<origin>. Default: the hostname
 # alone. The role writes each fully qualified and always adds "." (the root, which
-# iroh-dns-server 1.3.0 needs to start), so _iroh.<z32>. resolves on this server too.
+# iroh-dns-server 1.6.0 needs to start), so _iroh.<z32>. resolves on this server too.
 iroh_dns_server_origins: ["{{ iroh_dns_server_hostname }}"]
 # The A record answered at each origin apex: the PUBLIC IPv4 address the parent
 # zone's glue names. "" = the DNS bind address when it is a public (global) one;
@@ -94,9 +94,9 @@ iroh_dns_server_health_port: 9118
 
 # --- Behaviour ------------------------------------------------------------------------
 # Rate limit on PUT /pkarr, per client address: "simple" (default; a burst of 2,
-# then one request per 4 s) or "disabled". upstream's "smart" is refused: it is
-# meant to read X-Forwarded-For, which a client of a server with no proxy in front
-# could forge to escape its limit (in 1.3.0 it behaves as "simple").
+# then one request per 4 s, keyed per IPv4 address and per IPv6 /64) or "disabled".
+# upstream's "smart" is refused: it reads X-Forwarded-For, which a client of a
+# server with no proxy in front could forge to key the limit on an address it picks.
 iroh_dns_server_pkarr_put_rate_limit: simple   # "simple" | "disabled"
 # Look up a record this server does not hold on the BitTorrent mainline DHT. Off:
 # deCDN nodes publish to their pkarr_url only, never to the DHT, so it finds
