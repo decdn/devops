@@ -4,7 +4,7 @@
 # hostname, contact and DNS address filled in. It writes the keys
 # ansible/roles/iroh_dns_server's template writes, upstream defaults included.
 #
-# iroh-dns-server 1.3.0 ignores keys it does not know, so `decdn-compose check`
+# iroh-dns-server 1.6.0 ignores keys it does not know, so `decdn-compose check`
 # refuses a key the binary does not define, the loopback listeners moved off
 # loopback, an origin without its trailing dot (it would answer no record at its
 # apex), a missing "." origin (it refuses to start), "smart" rate limiting and a
@@ -46,7 +46,7 @@ letsencrypt_prod = true
 [dns]
 port = 53
 bind_addr = "192.0.2.1"
-# Fully qualified, with the trailing dot: in 1.3.0 an origin without it answers SOA
+# Fully qualified, with the trailing dot: in 1.6.0 an origin without it answers SOA
 # but not the rr_a/rr_aaaa/rr_ns records at its apex. "." comes last: the static
 # zone is rooted there and the server refuses to start without it.
 origins = ["dns.example.org.", "."]

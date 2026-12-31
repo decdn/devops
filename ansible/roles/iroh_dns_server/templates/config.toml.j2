@@ -27,7 +27,7 @@ letsencrypt_prod = {{ (not (iroh_dns_server_acme_staging | bool)) | lower }}
 [dns]
 port = {{ _iroh_dns_server_ports.dns }}
 bind_addr = {{ iroh_dns_server_dns_bind_address | tojson }}
-# Fully qualified: in 1.3.0 an origin without its trailing dot answers SOA but not
+# Fully qualified: in 1.6.0 an origin without its trailing dot answers SOA but not
 # the rr_a/rr_aaaa/rr_ns records at its apex. "." is always last: the static zone
 # is rooted there and the server refuses to start without an SOA for it.
 origins = {{ _iroh_dns_server_effective_origins | tojson }}

@@ -622,8 +622,8 @@ stores.
 
 It runs as uid 0 holding `NET_BIND_SERVICE` alone, for the relay's reason
 ([Security notes](#security-notes)). iroh-dns-server ignores keys it does not know,
-so `check` refuses: a key 1.3.0 does not define, an origin without its trailing dot
-(1.3.0 then answers SOA but no record at the apex), a missing `"."` origin (it refuses
+so `check` refuses: a key 1.6.0 does not define, an origin without its trailing dot
+(1.6.0 then answers SOA but no record at the apex), a missing `"."` origin (it refuses
 to start), origins that do not cover the hostname, `pkarr_put_rate_limit = "smart"`
 (it reads `X-Forwarded-For`, which a client can forge with no proxy in front), the
 loopback `/healthz` and metrics listeners off loopback, a `data_dir` outside the

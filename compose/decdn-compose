@@ -239,14 +239,22 @@ RELAY_PLACEHOLDERS = {"hostname": "relay.example.org", "contact": "admin@example
 # One series the relay always exports (monitoring/iroh-relay/exported-metrics.txt).
 RELAY_GATE_METRIC = "relayserver_accepts_total"
 
-# The keys iroh-dns-server 1.3.0 deserialises (iroh-dns-server/src/config.rs), the
-# same sets as the role's molecule stub
+# The keys iroh-dns-server 1.6.0 deserialises (iroh-dns-server/src/config.rs, http.rs,
+# dns.rs), the same sets as the role's molecule stub
 # (ansible/molecule/iroh-dns-server/files/iroh-dns-server-stub; the unit tests
 # compare them). It too ignores any other key.
 DNS_KEYS: dict[str, set[str]] = {
     "the top level": {"http", "https", "dns", "metrics", "mainline", "zone_store", "pkarr_put_rate_limit", "data_dir"},
-    "[http]": {"port", "bind_addr"},
-    "[https]": {"port", "bind_addr", "domains", "cert_mode", "letsencrypt_contact", "letsencrypt_prod"},
+    "[http]": {"port", "bind_addr", "listen_backlog"},
+    "[https]": {
+        "port",
+        "bind_addr",
+        "listen_backlog",
+        "domains",
+        "cert_mode",
+        "letsencrypt_contact",
+        "letsencrypt_prod",
+    },
     "[dns]": {"port", "bind_addr", "default_soa", "default_ttl", "origins", "rr_a", "rr_aaaa", "rr_ns"},
     "[metrics]": {"disabled", "bind_addr"},
     "[mainline]": {"enabled", "bootstrap"},
@@ -256,7 +264,7 @@ DNS_KEYS: dict[str, set[str]] = {
 DNS_PLACEHOLDERS = {"hostname": "dns.example.org", "contact": "admin@example.org", "address": "192.0.2.1"}
 # The release compose.yaml pins (the role's iroh_dns_server_version; `make
 # test-scripts` checks both): the binary has no --version, its /healthz says.
-DNS_VERSION = "1.3.0"
+DNS_VERSION = "1.6.0"
 DNS_NAME_RE = r"(?=.{1,254}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}\."
 
 
@@ -1722,7 +1730,7 @@ def dns_problems(path: Path) -> list[str]:
     extra = sorted(set(cfg) - DNS_KEYS["the top level"])
     if extra:
         out.append(
-            f"{where} unknown key(s) at the top level: {', '.join(extra)} (iroh-dns-server 1.3.0 would ignore them)"
+            f"{where} unknown key(s) at the top level: {', '.join(extra)} (iroh-dns-server 1.6.0 would ignore them)"
         )
     for name in ("http", "https", "dns", "metrics", "mainline", "zone_store"):
         section = f"[{name}]"
@@ -1733,7 +1741,7 @@ def dns_problems(path: Path) -> list[str]:
         extra = sorted(set(table) - DNS_KEYS[section])
         if extra:
             out.append(
-                f"{where} unknown key(s) in {section}: {', '.join(extra)} (iroh-dns-server 1.3.0 would ignore them)"
+                f"{where} unknown key(s) in {section}: {', '.join(extra)} (iroh-dns-server 1.6.0 would ignore them)"
             )
         tables[name] = table
     http, https, dns, metrics = tables["http"], tables["https"], tables["dns"], tables["metrics"]
@@ -1742,7 +1750,7 @@ def dns_problems(path: Path) -> list[str]:
     if rate == "smart":
         out.append(
             f'{where} pkarr_put_rate_limit = "smart" reads X-Forwarded-For, which a client can forge with no proxy '
-            'in front: use "simple" (1.3.0 treats smart as simple anyway)'
+            'in front: use "simple"'
         )
     elif rate not in ("simple", "disabled"):
         out.append(f'{where} pkarr_put_rate_limit must be "simple" or "disabled" (got {rate!r})')
@@ -1811,12 +1819,12 @@ def dns_problems(path: Path) -> list[str]:
         out.append(f"{where} [dns] origins must be a list of names")
         origins = []
     if "." not in origins:
-        out.append(f'{where} [dns] origins must include "." (the static zone is rooted there; 1.3.0 refuses to start)')
+        out.append(f'{where} [dns] origins must include "." (the static zone is rooted there; 1.6.0 refuses to start)')
     for o in origins:
         if o != "." and not re.fullmatch(DNS_NAME_RE, o):
             out.append(
                 f"{where} [dns] origin {o!r} must be a lower-case name with its trailing dot: without it "
-                "1.3.0 answers SOA but no record at the apex"
+                "1.6.0 answers SOA but no record at the apex"
             )
     apexes = {o.rstrip(".") for o in origins if o != "."}
     if hostname and hostname not in apexes and not any(hostname.endswith(f".{a}") for a in apexes):
