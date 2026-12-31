@@ -21,6 +21,7 @@
     decdn_gateway_manual_bin_src: >-
       {{ lookup('ansible.builtin.env', 'MOLECULE_PROJECT_DIRECTORY') }}/molecule/decdn-gateway/files/decdn-gateway-stub
     decdn_gateway_domain: gateway.molecule.test
+    decdn_gateway_region: DE
     decdn_gateway_rpc_url: https://rpc.example.invalid/v2/molecule-key
     decdn_gateway_tls: self-signed
   tasks:
@@ -133,6 +134,32 @@
           ansible.builtin.set_fact:
             decdn_rejected: "{{ decdn_rejected + ['domain-label'] }}"
           when: ansible_failed_task.name == "Require the domain the gateway serves"
+
+    - name: "Case region-missing — no region"
+      block:
+        - name: Run decdn_gateway with no region
+          ansible.builtin.include_role:
+            name: decdn_gateway
+          vars:
+            decdn_gateway_region: ""
+      rescue:
+        - name: Record region-missing rejection (only if its assert failed)
+          ansible.builtin.set_fact:
+            decdn_rejected: "{{ decdn_rejected + ['region-missing'] }}"
+          when: ansible_failed_task.name == "Require the gateway's region"
+
+    - name: "Case region-lower — a region in lower case"
+      block:
+        - name: Run decdn_gateway with a region in lower case
+          ansible.builtin.include_role:
+            name: decdn_gateway
+          vars:
+            decdn_gateway_region: "de"
+      rescue:
+        - name: Record region-lower rejection (only if its assert failed)
+          ansible.builtin.set_fact:
+            decdn_rejected: "{{ decdn_rejected + ['region-lower'] }}"
+          when: ansible_failed_task.name == "Require the gateway's region"
 
     - name: "Case listen-public — a public gateway listener"
       block:
@@ -601,6 +628,8 @@
           - domain-scheme
           - domain-upper
           - domain-label
+          - region-missing
+          - region-lower
           - listen-public
           - metrics-public
           - port-zero

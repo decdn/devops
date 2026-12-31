@@ -50,6 +50,7 @@ provisioner:
         # Not the binary's version: proves a manual install is not held to the pin.
         decdn_gateway_version: "9.9.9-not-the-binary"
         decdn_gateway_domain: gateway.molecule.test
+        decdn_gateway_region: DE
         decdn_gateway_rpc_url: "https://rpc.example.invalid/v2/molecule-key"
         decdn_gateway_generate_keystore: true
         decdn_gateway_tls: self-signed

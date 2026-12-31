@@ -46,6 +46,11 @@ decdn_gateway_release_keyring: decdn-release-KEYS.asc
 # *.<domain>, must point at this host. Register it on the Public Suffix List so the
 # bundles' sites keep their cookies apart (see the README).
 decdn_gateway_domain: ""
+# REQUIRED. Where the gateway runs, as an ISO 3166-1 alpha-2 code (DE, US). A public
+# gateway follows that region's notice lists in the chain's ContentBlacklist and
+# answers 451 for a listed blob; it does not start without a region. Defaults to the
+# decdn_node role's decdn_region on a co-located host.
+decdn_gateway_region: "{{ decdn_region | default('') }}"
 
 # --- Listeners ----------------------------------------------------------------------
 # Both IPv4 loopback (asserted): nginx is the public side. The metrics listener

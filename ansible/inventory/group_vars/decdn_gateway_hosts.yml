@@ -20,6 +20,10 @@
 # Per host. <domain> and *.<domain> must resolve to the host; the playbooks open
 # tcp/80 + tcp/443 for nginx.
 # decdn_gateway_domain: gateway.example.org
+# Per host: where it runs (ISO 3166-1 alpha-2). A public gateway follows that
+# region's notice lists and does not start without one; a node's decdn_region on
+# the same host is the default.
+# decdn_gateway_region: DE
 
 # --- Certificate (REQUIRED for acme) ------------------------------------------------
 # A wildcard for <domain> and *.<domain> over ACME DNS-01: the lego provider code

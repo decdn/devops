@@ -69,12 +69,13 @@
           - "'LimitNOFILE=65536' in (_gw_text.results[2].content | b64decode).splitlines()"
           - "'proxy_request_buffering off' not in (_gw_text.results[1].content | b64decode)"
 
-    - name: Require gateway.toml to carry the chain and the RPC URL
+    - name: Require gateway.toml to carry the region, the chain and the RPC URL
       vars:
         _toml: "{{ _gw_text.results[0].content | b64decode }}"
         _profile: "{{ _decdn_gateway_network_profiles['arbitrum-sepolia'] }}"
       ansible.builtin.assert:
         that:
+          - "'[identity]\nregion = \"DE\"\n' in _toml"
           - "'[blockchain]' in _toml"
           - "'rpc_url = \"https://rpc.example.invalid/v2/molecule-key\"' in _toml"
           - "('chain_id = ' ~ _profile.chain_id ~ '\n') in _toml"
