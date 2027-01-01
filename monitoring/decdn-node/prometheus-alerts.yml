@@ -1180,8 +1180,14 @@ groups:
             blockchain.buyer_working_deposit_micro_usdc, so the next openPool
             reverts on the ERC-20 transfer and every cache miss goes to origin
             instead of to a peer. The node keeps serving normally, which is why
-            nothing else here fires. Fund the operator address, or lower the
-            working deposit. Pair with
+            nothing else here fires. First search the node's log for
+            "ESCROWED AND UNTRACKED": a deposit is, or may be, on chain that the
+            buyer store does not record. If the line is there, compare
+            `decdn pool list --all` (the chain) with `decdn pool list` (the
+            store), both with the node's --config. If the chain holds more, fix
+            the store and restart the node before you fund anything. In every
+            other case, fund the operator address, or lower the working
+            deposit. Pair with
             decdn_pool_open_failures_insufficient_deposit_total, which starts
             counting once the wallet is actually empty.
 
