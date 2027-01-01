@@ -131,6 +131,8 @@ change lands in several, run the script once for each.
 - A bypass of the `main` ruleset, because the release commit goes straight to `main`:
   its pull-request rule and its required status checks (`pr-title` among them) both
   apply to a direct push.
+- A bypass of the release tag ruleset, which only organization admins have: nobody else
+  can push a release tag.
 - The repository settings the changelog relies on: squash merges only, with the PR title
   as the squash commit's subject (*Settings → General → Pull Requests*, and the `main`
   ruleset's allowed merge methods), and `pr-title` a required status check.
@@ -157,11 +159,16 @@ Done for all three artifacts: the Galaxy namespace and key, the `release` enviro
 Before the first publish:
 
 - **Galaxy namespace.** The `decdn` namespace must exist on galaxy.ansible.com and the
-  account behind `GALAXY_API_KEY` must be allowed to publish to it. Add the key as the
-  repository secret `GALAXY_API_KEY`.
+  account behind `GALAXY_API_KEY` must be allowed to publish to it.
 - **`release` environment.** Create it under *Settings → Environments* with required
-  reviewers, and put `GALAXY_API_KEY` there rather than as a repository secret if you
-  want the reviewer gate to guard it too.
+  reviewers, and put `GALAXY_API_KEY` there and nowhere else: any workflow on any branch
+  can read a repository secret, and only the environment waits for a reviewer.
+- **Tag ruleset.** Under *Settings → Rules*, an active tag ruleset for `decdn-node-*`,
+  `node-collection-v*` and `publisher-collection-v*` restricts creations, updates,
+  deletions and force pushes, and requires signed commits. Only organization admins
+  bypass it. A new artifact's tag pattern goes into the same ruleset.
+- **Immutable releases.** Turn them on under *Settings → General → Releases*. A
+  published Release then cannot change its tag or its assets.
 - **Enable:** set the repository variable `PUBLISH_ENABLED` to `true`, then cut the
   releases as above, `node-collection` before `publisher-collection` (Galaxy resolves
   `decdn.publisher`'s dependency on `decdn.node` at install). Every artifact sits at the
@@ -210,11 +217,12 @@ signature, then the pushed chart's attestation, then a check that verifies all t
 as a user would, then the Artifact Hub metadata, then the Release). The pushes are
 repeatable: re-pushing the same package moves the version tag to the same digest, a
 re-run adds one more signature and one more attestation for the same digest, and
-`oras push` moves the `artifacthub.io` tag. The Release is not: if `gh release create`
-made the Release and then failed (an asset upload, say), a re-run fails on the existing
-Release. Finish it by hand with
-`gh release upload decdn-node-X.Y.Z --repo decdn/devops <missing assets>` from the
-`release-decdn-node-X.Y.Z` workflow artifact.
+`oras push` moves the `artifacthub.io` tag. The Release is not: a published Release is
+immutable, so `gh release create` uploads the assets to a draft and publishes it last. If
+it stopped in between and left the draft, a re-run does not finish that draft. Finish it
+by hand from the `release-decdn-node-X.Y.Z` workflow artifact:
+`gh release upload decdn-node-X.Y.Z --repo decdn/devops <missing assets>`, then
+`gh release edit decdn-node-X.Y.Z --repo decdn/devops --draft=false`.
 
 **Collections** (`release-collection.yml`: Galaxy, then the Release). **Galaxy refuses a
 version that already exists.** If the publish step failed before Galaxy accepted the
