@@ -324,7 +324,10 @@ asserts miss. See `defaults/main.yml` for every knob's upstream default, unit an
   (the bytes held for one blob: an own-origin blob above it is refused, a pull-through
   serves ranges of a larger one while the bytes held fit; daemon default
   `min(51200, cache_size_mb)`; must be `<=` it), `decdn_max_rate_per_mb`
-  (buyer-side rate ceiling), `decdn_gc_interval_sec`, `decdn_fs_rescan_interval_sec`,
+  (the most this node pays another node per MB on a cache miss,
+  [ADR 041](https://github.com/decdn/decdn/blob/main/adr/041-refuse-to-serve.md#the-buy-ceiling);
+  unset, it is `decdn_rate_per_mb`; an explicit value wins, and `0` buys only at a zero
+  quote), `decdn_gc_interval_sec`, `decdn_fs_rescan_interval_sec`,
   `decdn_max_probe_holds`, `decdn_stake_lane_reserved_holds`, `decdn_pinned_hashes`
   (64-char **lowercase-hex** BLAKE3), `decdn_cache_user_agent`, the
   `decdn_eviction_*` family, and the `decdn_origin_probe_*` TTLs (which must satisfy
@@ -334,11 +337,7 @@ asserts miss. See `defaults/main.yml` for every knob's upstream default, unit an
 - **Admission / eviction policy (ADR 040)** — `decdn_eviction_policy`
   (`lru`|`tinylfu`), `decdn_admission_policy` (`always`|`tinylfu`) and the
   `decdn_tinylfu_*` knobs. `decdn_tinylfu_sketch_bytes` has a **hard floor of
-  16384**, and the floor applies even on the stock `lru`/`always` policies because
-  the default serve-economics policy builds the same sketch.
-- **Refuse-to-serve economics (ADR 041)** — `decdn_serve_economics_policy`
-  (`off`|`margin`), `decdn_serve_economics_discount` (a **float** in `(0.0, 1.0]`,
-  not basis points), `decdn_serve_economics_n_max`, and the warming budget/refill pair.
+  16384**, which the daemon checks on the stock `lru`/`always` policies too.
 - **Node-to-node pull-through (#29)** — `decdn_node_to_node_pull_through_enabled`
   (bool) gates all serve-time origin pull from upstream nodes. Unset, the daemon
   derives it: on without an origin, off with one;

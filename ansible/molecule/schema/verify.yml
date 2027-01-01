@@ -110,7 +110,6 @@
           cache.origin
           cache.origin.credentials
           cache.origin_retry
-          cache.serve_economics
           cache.tinylfu
           client
           content
@@ -132,10 +131,10 @@
           fi
           # Key floor stays a count: knobs are added upstream routinely, so an exact
           # number would need editing on every sync. The floor sits 5 keys under
-          # today's render (117), so the next upstream removals trip
+          # today's render (112), so the next upstream removals trip
           # this, and the fix is to re-count and lower the floor, not to widen it blindly.
-          if [ "$keys" -lt 112 ]; then
-            echo "only $keys scalar keys rendered (expected >= 112) — the converge" >&2
+          if [ "$keys" -lt 107 ]; then
+            echo "only $keys scalar keys rendered (expected >= 107) — the converge" >&2
             echo "has collapsed, so the schema check above proved little." >&2
             exit 1
           fi

@@ -582,10 +582,9 @@
           when: ansible_failed_task.name is match('^Validate optional')
 
     # --- Case: bounded-range (below a HARD floor the daemon errors on) ------------
-    # tinylfu sketch_bytes has a 16384 floor, and it bites on the stock lru/always
-    # policies too because the default serve_economics policy builds the same
-    # sketch — so a below-floor value is a startup crash-loop on a config that
-    # otherwise looks fine.
+    # tinylfu sketch_bytes has a 16384 floor, which the daemon checks on the stock
+    # lru/always policies too — so a below-floor value is a startup crash-loop on a
+    # config that otherwise looks fine.
     - name: "Case bounded-range — tinylfu sketch below the hard floor"
       block:
         - name: Run decdn_node with an undersized tinylfu sketch
@@ -606,7 +605,7 @@
           ansible.builtin.include_role:
             name: decdn_node
           vars:
-            decdn_serve_economics_discount: "steep"
+            decdn_origin_retry_jitter_ratio: "steep"
       rescue:
         - name: Record float rejection (only if a validation assert failed)
           ansible.builtin.set_fact:

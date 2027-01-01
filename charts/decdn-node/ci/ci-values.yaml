@@ -110,12 +110,6 @@ config:
       promotion_threshold: 3
       probation_target_pct: 20
       aging_halflife_sec: 900
-    serve_economics:
-      policy: margin
-      discount: 0.25
-      n_max: 32
-      warming_budget: 1000000
-      warming_refill: 100
     origin_retry:
       max_retries: 5
       initial_backoff_ms: 200

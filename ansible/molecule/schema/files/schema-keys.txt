@@ -101,12 +101,6 @@ cache.origins.region
 cache.origins.url
 cache.pinned_hashes
 cache.relay_foreign_namespaces
-cache.serve_economics
-cache.serve_economics.discount
-cache.serve_economics.n_max
-cache.serve_economics.policy
-cache.serve_economics.warming_budget
-cache.serve_economics.warming_refill
 cache.stake_lane_reserved_holds
 cache.tinylfu
 cache.tinylfu.aging_halflife_sec
