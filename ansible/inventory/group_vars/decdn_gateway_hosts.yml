@@ -37,5 +37,7 @@
 # pointer hosts:
 # decdn_gateway_allowance_bytes_per_day: 20GiB
 # decdn_gateway_namespace_allowances: {7: 20GiB}
+# The highest price it pays a node, in USDC base units per MiB (1000 accepts any):
+# decdn_gateway_max_rate_per_mb: 20
 # Mint a fresh wallet on the host when none exists (then fund its address):
 # decdn_gateway_generate_keystore: true

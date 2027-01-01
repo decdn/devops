@@ -27,6 +27,7 @@ ExecStart={{ decdn_gateway_bin }} --config {{ decdn_gateway_config_file }} gatew
     --metrics-listen {{ decdn_gateway_metrics_address }}:{{ decdn_gateway_metrics_port }} \
     --keystore {{ decdn_gateway_keystore_file }} \
     --data-dir {{ decdn_gateway_data_dir }} \
+    --max-rate-per-mb {{ decdn_gateway_max_rate_per_mb }} \
 {% for ns, size in decdn_gateway_namespace_allowances | dictsort %}
     --allowance {{ ns }}={{ size }} \
 {% endfor %}

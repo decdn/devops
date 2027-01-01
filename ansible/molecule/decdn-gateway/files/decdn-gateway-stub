@@ -152,6 +152,9 @@ def gateway(args, config):
         ns, _, size = a.partition("=")
         if not NS.match(ns) or not BYTES.match(size):
             die(f"--allowance {a!r} does not parse")
+    rate = opt(args, "--max-rate-per-mb") or ""
+    if not rate.isdigit() or not 1 <= int(rate) <= 1000:
+        die(f"--max-rate-per-mb {rate!r} is not a number from 1 to 1000")
     data_dir = opt(args, "--data-dir")
     if not data_dir:
         die("--data-dir is required by the role's unit")

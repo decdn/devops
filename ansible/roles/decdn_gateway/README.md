@@ -139,6 +139,7 @@ a deploy sets:
 | `decdn_gateway_acme_dns_provider` | `""` | **Required** for `acme`. The lego provider code. |
 | `decdn_gateway_allowance_bytes_per_day` | `1GiB` | Bytes delivered per UTC day, over every request. |
 | `decdn_gateway_namespace_allowances` | `{}` | A bucket of its own per namespace pointer host: `{7: 20GiB}`. |
+| `decdn_gateway_max_rate_per_mb` | `20` | The highest price it pays a node, in USDC base units per MiB (20 is about 0.02 USDC per GB). `1000` accepts any price. |
 | `decdn_gateway_network` | the node's `decdn_network`, else `arbitrum-sepolia` | The chain profile ([`vars/main/networks.yml`](vars/main/networks.yml), generated). |
 | `decdn_gateway_working_deposit_micro_usdc` | `""` | The pool's working deposit; `""` is the CLI's 10 USDC. |
 | `decdn_gateway_tls` | `acme` | `acme` or `self-signed`. |

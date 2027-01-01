@@ -361,6 +361,8 @@ services:
       - /var/lib/decdn-gateway/gateway
       - --allowance-bytes-per-day
       - ${DECDN_GATEWAY_ALLOWANCE_BYTES_PER_DAY:-1GiB}
+      - --max-rate-per-mb
+      - "${DECDN_GATEWAY_MAX_RATE_PER_MB:-20}"
     # DECDN_GATEWAY_RPC_URL (gateway.toml reads it as ${DECDN_GATEWAY_RPC_URL}; it
     # may embed an API key) and RUST_LOG, in a root-owned 0600 file on the host.
     env_file:

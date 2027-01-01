@@ -120,8 +120,8 @@ that run no deCDN client: `https://<domain>/<hash>`, a bundle as a website at
 `https://<hash32>.<domain>/`, and a namespace at `https://<ns>.<domain>/` once its
 owner points it there with `decdn publish point`. It pays for every request from a
 pool its own wallet funds, so give it a wallet of its own, fund it with USDC and ETH
-for gas, and size `decdn_gateway_allowance_bytes_per_day` to what you will pay for. A
-request past the allowance gets `402` with the `decdn:` URI to fetch with a paying
+for gas, and size `decdn_gateway_allowance_bytes_per_day` to what you will pay for. It
+uses no node that asks more than `decdn_gateway_max_rate_per_mb`. A request past the allowance gets `402` with the `decdn:` URI to fetch with a paying
 client ([`adr/appendix-gateway.md` § Payment and allowance](https://github.com/decdn/decdn/blob/main/adr/appendix-gateway.md#payment-and-allowance)).
 
 Before the first deploy:
