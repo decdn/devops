@@ -295,7 +295,7 @@ systemctl status decdn-node
 ss -lun | grep 4433            # public QUIC listener
 ss -ltn | grep -E '9090|9191'  # metrics + admin — 127.0.0.1 ONLY
 curl -s 127.0.0.1:9090/metrics # 200 once up
-decdn node health              # admin RPC; full readiness needs on-chain registration
+sudo -u decdn decdn node health --config /etc/decdn/node.toml   # admin RPC; full readiness needs on-chain registration
 decdn config validate --config /etc/decdn/node.toml   # the role runs this too, on every deploy
 ```
 
