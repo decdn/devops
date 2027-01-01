@@ -497,7 +497,7 @@ proxy wants tcp/80 and tcp/443.
 iroh-relay ignores keys it does not know, and without its config runs on built-in
 defaults (metrics on a public port, no TLS). So the config is a single read-only file
 that must exist (Docker never creates it), every key is written out, and `check`
-refuses what the relay would ignore or run unsafely with: a key iroh-relay 1.3.0 does
+refuses what the relay would ignore or run unsafely with: a key iroh-relay 1.6.0 does
 not define, metrics off or off loopback, a `cert_dir` outside the mounted state
 directory (the certificate would be lost on every restart), a non-Let's Encrypt
 `cert_mode`, a placeholder or malformed hostname or contact, an empty allowlist,

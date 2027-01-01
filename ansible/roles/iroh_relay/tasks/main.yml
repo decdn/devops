@@ -20,10 +20,20 @@
       - iroh_relay_version is string
       - iroh_relay_version is match('^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$')
     fail_msg: >-
-      iroh_relay_version must be an iroh release version such as "1.3.0" (the
+      iroh_relay_version must be an iroh release version such as "1.6.0" (the
       v<version> tag of n0-computer/iroh); got "{{ iroh_relay_version }}". Keep it on
       the iroh version decdn builds against.
   when: iroh_relay_install_method == "release"
+
+- name: Validate the relay protocol version floor
+  ansible.builtin.assert:
+    that:
+      - iroh_relay_min_protocol_version in ["", "iroh-relay-v1", "iroh-relay-v2", "iroh-relay-v3"]
+    fail_msg: >-
+      iroh_relay_min_protocol_version must be "" (accept any version, the default) or
+      one of "iroh-relay-v1", "iroh-relay-v2", "iroh-relay-v3"; got
+      "{{ iroh_relay_min_protocol_version }}". Set "iroh-relay-v3" only once every
+      allowlisted node runs iroh 1.6.0 or newer, or it loses this relay.
 
 - name: Resolve the iroh-relay target triple
   when: iroh_relay_install_method == "release"

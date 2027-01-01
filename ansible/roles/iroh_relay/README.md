@@ -172,6 +172,19 @@ list without the nodes. Collection users without this repo's playbook include
 `groups['decdn_nodes']`), or set `iroh_relay_allowlist_from_inventory: false` and
 list the IDs.
 
+## Protocol version
+
+iroh's relay wire protocol has three versions; v3 (iroh 1.6.0) binds each client's
+handshake signature to the relay URL it dialed, so a compromised relay cannot replay
+that signature to another relay. A node and relay both on iroh 1.6.0 negotiate v3
+automatically, so the version pin alone already gets the binding on honest connections.
+
+`iroh_relay_min_protocol_version` enforces a floor. Left `""` (default) the relay
+accepts any version. Set to `iroh-relay-v3` it refuses any node that cannot speak v3 —
+every pre-1.6.0 iroh client — and writes its own URL to `relay_urls` so it checks the
+binding against what nodes dial. Enable it only once **every** allowlisted node runs
+iroh 1.6.0 or newer; a node on an older iroh then loses this relay.
+
 ## Variables
 
 | Variable | Default | Purpose |
@@ -180,8 +193,8 @@ list the IDs.
 | `iroh_relay_acme_contact` | `""` (**required**) | The Let's Encrypt account's email address, without `mailto:`. |
 | `iroh_relay_acme_staging` | `false` | Use Let's Encrypt's staging CA. Its certificates are untrusted. |
 | `iroh_relay_install_method` | `release` | `release` or `manual`. |
-| `iroh_relay_version` | `1.3.0` | The iroh release. Keep it on the iroh version decdn builds against (`decdn/Cargo.lock`). |
-| `iroh_relay_sha256` | the v1.3.0 digests | Per-target sha256 of the release tarball. Bump it together with the version. |
+| `iroh_relay_version` | `1.6.0` | The iroh release. Keep it on the iroh version decdn builds against (`decdn/Cargo.lock`). |
+| `iroh_relay_sha256` | the v1.6.0 digests | Per-target sha256 of the release tarball. Bump it together with the version. |
 | `iroh_relay_manual_bin_src` | `""` | `manual`: the control-machine path to the binary. |
 | `iroh_relay_bind_address` | `::` | The public address for 80, 443 and 7842: `::` (every address, IPv4 included on a dual-stack host with `net.ipv6.bindv6only=0`), `0.0.0.0` (an IPv4-only host or kernel), or one of the host's own unicast addresses. |
 | `iroh_relay_enable_quic_addr_discovery` | `true` | QUIC address discovery on udp/7842 (iroh-relay leaves it off by default). Set it in inventory: the firewall hole follows it. |
@@ -191,6 +204,7 @@ list the IDs.
 | `iroh_relay_allowlist_from_inventory` | `true` | `allowlist`: add every `decdn_nodes` host's ID (read by `playbooks/iroh_relay.yml`). |
 | `iroh_relay_allowlist_node_hosts` | `groups['decdn_nodes']` | The hosts whose IDs are read (not defined by the role; override in inventory). |
 | `iroh_relay_denylist` | `[]` | `denylist`: endpoint IDs refused service, same form. |
+| `iroh_relay_min_protocol_version` | `""` | `""` accepts any relay protocol version; `iroh-relay-v3` requires v3. See [Protocol version](#protocol-version). |
 | `iroh_relay_accept_conn_limit` / `_accept_conn_burst` | `""` | New connections per second server-wide, and the burst above that. `""` means unlimited. |
 | `iroh_relay_client_rx_bytes_per_second` / `_client_rx_max_burst_bytes` | `""` | Per-client receive rate and burst (at most 4294967295; a burst needs a rate). |
 | `iroh_relay_limit_nofile` | `65536` | The unit's `LimitNOFILE`. |
@@ -258,7 +272,7 @@ check of your own.
 
 - `molecule/iroh-relay` converges `playbooks/iroh_relay.yml` against a stub relay
   on Debian 12 and Ubuntu 24.04. A molecule CA stands in for Let's Encrypt. The
-  stub enforces the startup contract: only the config keys iroh-relay 1.3.0 knows,
+  stub enforces the startup contract: only the config keys iroh-relay 1.6.0 knows,
   LetsEncrypt TLS, loopback metrics, and the rest.
   - The converge proves the unit's hardening and capability, the gate and the
     certificate check.
@@ -292,11 +306,13 @@ check of your own.
   checklist is under [Day 2](#day-2), **Upgrades**):
   - **A real Let's Encrypt issuance.** The molecule CA stands in for it.
   - **The real binary with an allowlist.** The stub checks the
-    `access = { allowlist = [...] }` shape, not that iroh-relay parses it or
-    refuses an unlisted endpoint. The v1.3.0 digests were checked against the
-    release assets, and the binary was run once on Debian 12 (it stayed up with
-    ACME unreachable), but that run predates the allowlist and used
-    `access = "everyone"`.
+    `access = { allowlist = [...] }` shape, not that iroh-relay refuses an
+    unlisted endpoint at run time. The v1.6.0 digests were checked against the
+    release assets. A 1.6.0 binary was run in `--dev` mode on the rendered
+    allowlist config: it parsed the allowlist (a 64-char hex endpoint id; a
+    malformed entry made it exit with a config error) and served on the http
+    port. TLS/ACME and the run-time refusal of an unlisted endpoint stay
+    untested here.
   - **The real `decdn whoami` on a separate node host.** The stand-in `decdn` is a
     shell script on the relay host itself. Three things are untested: the real
     CLI's output and exit codes (with a `keystore.json` present, too);

@@ -177,7 +177,7 @@
         "uid": "${DS_PROMETHEUS}"
       },
       "title": "Connections, 24h",
-      "description": "Relay connections accepted in the last 24 hours (increase of relayserver_accepts_total). Not distinct clients: iroh-relay 1.3.0's relayserver_unique_client_keys_total rises once per connection, not once per key, so it is not used here.",
+      "description": "Relay connections accepted in the last 24 hours (increase of relayserver_accepts_total). Not distinct clients: iroh-relay 1.6.0's relayserver_unique_client_keys_total rises once per connection, not once per key, so it is not used here.",
       "type": "stat",
       "targets": [
         {

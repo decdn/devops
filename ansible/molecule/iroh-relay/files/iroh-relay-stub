@@ -10,7 +10,7 @@ without Let's Encrypt (a container has no public DNS name):
       - the file exists (the real binary silently falls back to its defaults when
         it does not, which is why the unit asserts it; this stub fails instead,
         so a unit that lost the assert is caught);
-      - it parses as TOML and holds ONLY keys iroh-relay 1.3.0's Config knows
+      - it parses as TOML and holds ONLY keys iroh-relay 1.6.0's Config knows
         (iroh-relay/src/main.rs: Config, TlsConfig, Limits). The real binary
         ignores an unknown key, so a typo in the role's template would silently
         drop a setting; here it fails the start;
@@ -56,9 +56,10 @@ EXIT_AFTER_SECONDS = 2
 # unit's DynamicUser.
 CERT = "/etc/iroh-relay-molecule/relay.crt"
 KEY = "/etc/iroh-relay-molecule/relay.key"
-# The exact key sets iroh-relay 1.3.0 deserialises.
+# The exact key sets iroh-relay 1.6.0 deserialises.
 TOP_KEYS = {"enable_relay", "http_bind_addr", "tls", "enable_quic_addr_discovery", "limits",
-            "enable_metrics", "metrics_bind_addr", "key_cache_capacity", "access"}
+            "enable_metrics", "metrics_bind_addr", "key_cache_capacity", "listen_backlog",
+            "access", "relay_urls", "min_protocol_version"}
 TLS_KEYS = {"https_bind_addr", "quic_bind_addr", "hostname", "cert_mode", "cert_dir",
             "manual_cert_path", "manual_key_path", "prod_tls", "contact", "dangerous_http_only"}
 LIMIT_KEYS = {"accept_conn_limit", "accept_conn_burst", "client"}
