@@ -1516,6 +1516,24 @@ def rendered_origin_problems(rendered: Mapping) -> list[str]:
     return []
 
 
+def rendered_rate_problems(rendered: Mapping) -> list[str]:
+    """The gateway's price limit as Compose renders it, whatever .env, the shell or an
+    override made of it. The CLI reads 0, and no flag at all, as no limit."""
+    gateway = (rendered.get("services") or {}).get("decdn-gateway")
+    if gateway is None:
+        return []
+    flag = "--max-rate-per-mb"
+    args = [str(a) for a in gateway.get("command") or []]
+    limits = [value for a, value in zip(args, [*args[1:], ""]) if a == flag]
+    limits += [a.removeprefix(f"{flag}=") for a in args if a.startswith(f"{flag}=")]
+    if limits and all(re.fullmatch(r"[1-9][0-9]{0,2}|1000", v) for v in limits):
+        return []
+    return [
+        f"the gateway's {flag} is {', '.join(map(repr, limits)) or 'missing'}: set "
+        "DECDN_GATEWAY_MAX_RATE_PER_MB in .env to a whole number from 1 to 1000 (1000 accepts any price)"
+    ]
+
+
 def state_dir_problems(path: Path, profile: str) -> list[str]:
     """An iroh service's state directory: root's, private (its ACME account key)."""
     try:
@@ -2039,6 +2057,7 @@ def check(
                 "(README.md, Logs, shows a compose.override.yaml for another driver)"
             )
         found += rendered_origin_problems(rendered)
+        found += rendered_rate_problems(rendered)
         found += check_ports(project)
         if "decdn-node" in project.services and not found:
             found += validate_node(project)
