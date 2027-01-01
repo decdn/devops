@@ -659,7 +659,8 @@ journalctl -u decdn-node -e               # look for "node runtime ready"
 
 Note that neither check proves the node is serving **paid** traffic — that
 additionally requires on-chain stake + registration (see
-[On-chain onboarding](#on-chain-onboarding)); verify with `decdn node health`.
+[On-chain onboarding](#on-chain-onboarding)); verify with
+`sudo -u decdn decdn node health --config /etc/decdn/node.toml`.
 
 ## Files on the host
 
@@ -672,6 +673,17 @@ additionally requires on-chain stake + registration (see
 - `/etc/systemd/system/decdn-node.service` — hardened unit, with `LimitNOFILE=65536`
 
 ## Day-2
+
+Run the commands that ask the daemon as its user, with the rendered config. From decdn v0.4,
+the admin RPC answers only a caller that sends the token in
+`/var/lib/decdn/admin.token`. Only `decdn` and root can read that file, and the config tells
+the CLI where it is. On earlier releases the same commands work too. For example:
+
+```bash
+sudo -u decdn decdn node health --config /etc/decdn/node.toml
+```
+
+The list below leaves out `sudo -u decdn` and `--config /etc/decdn/node.toml`:
 
 ```bash
 systemctl status decdn-node
