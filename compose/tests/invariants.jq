@@ -91,12 +91,13 @@ def inline_secrets: {
 # in the state mount, and the generated config. Nothing else: a flag could move
 # the listener or load another config.
 # The gateway's command, as the role's ExecStart: its listener and metrics on
-# loopback, the wallet named, the config and data in their mounts. The public URL
-# and the allowance come from .env, so they are checked by shape, not pinned.
+# loopback, the wallet named, the config and data in their mounts. The public URL,
+# the allowance and the price limit come from .env, so they are checked by shape,
+# not pinned.
 def gateway_fixed: ["--config", "/etc/decdn-gateway/gateway.toml", "gateway", "--public-url", null,
   "--listen", "127.0.0.1:8484", "--metrics-listen", "127.0.0.1:9094",
   "--keystore", "/var/lib/decdn-gateway/keystore.json", "--data-dir", "/var/lib/decdn-gateway/gateway",
-  "--allowance-bytes-per-day", null];
+  "--allowance-bytes-per-day", null, "--max-rate-per-mb", null];
 
 def alloy_command: ["run", "--server.http.listen-addr=127.0.0.1:12345", "--storage.path=/var/lib/alloy/data",
   "/etc/alloy/config.alloy"];
@@ -166,7 +167,8 @@ def onramp_entrypoint: ["/bin/sh", "-c", "t=\"$${ONRAMP_GATE_TEMPLATE-}\"\nif [ 
     | ($c | length) == (gateway_fixed | length)
       and ([range(0; $c | length) | select(gateway_fixed[.] != null and $c[.] != gateway_fixed[.])] | length) == 0
       and ($c[4] | test("^https://[^/]+$"))
-      and ($c[14] | test("^[0-9]+([KMGkmg][iI]?[bB]?|[bB])?$"))),
+      and ($c[14] | test("^[0-9]+([KMGkmg][iI]?[bB]?|[bB])?$"))
+      and ($c[16] | test("^([1-9][0-9]{0,2}|1000)$"))),
   check("decdn-gateway"; "the keystore password is a file in its read-only mount";
     ($all["decdn-gateway"].environment.DECDN_KEYSTORE_PASSWORD_FILE // "") == "/etc/decdn-gateway/keystore.password"),
   check("decdn-gateway"; "no inline DECDN_KEYSTORE_PASSWORD";

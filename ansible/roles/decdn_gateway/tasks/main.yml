@@ -184,6 +184,16 @@
       an API key; set it in the git-ignored host_vars/<host>/secret.yml.
   no_log: true
 
+# 0 would switch the limit off on a CLI that reads it as "no limit".
+- name: Validate the price limit
+  ansible.builtin.assert:
+    that:
+      - decdn_gateway_max_rate_per_mb | string is match('^[1-9][0-9]{0,3}$')
+      - decdn_gateway_max_rate_per_mb | int <= 1000
+    fail_msg: >-
+      decdn_gateway_max_rate_per_mb must be a whole number from 1 to 1000, in USDC base
+      units per MiB (got "{{ decdn_gateway_max_rate_per_mb }}"); 1000 accepts any price.
+
 - name: Validate the working deposit
   ansible.builtin.assert:
     that:

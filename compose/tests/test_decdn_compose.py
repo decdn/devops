@@ -1372,6 +1372,36 @@ class GatewayChecks(unittest.TestCase):
         found = self.run_problems({"DECDN_GATEWAY_DOMAIN": "gw.decdn.org"}, {"decdn-gateway": {"DECDN_GATEWAY_RPC_URL": ""}})
         self.assertTrue(any("set DECDN_GATEWAY_RPC_URL" in f for f in found), found)
 
+    def test_the_rendered_price_limit_is_checked(self) -> None:
+        def render(*flags: str) -> dict:
+            return {"services": {"decdn-gateway": {"command": ["--config", "x", "gateway", *flags]}}}
+
+        for value, ok in (
+            ("20", True), ("1", True), ("1000", True),
+            ("0", False), ("1001", False), ("", False), ("-1", False), ("020", False), ("2.5", False), ("20\n", False),
+        ):
+            for flags in (("--max-rate-per-mb", value), (f"--max-rate-per-mb={value}",)):
+                with self.subTest(flags=flags):
+                    self.assertEqual(dc.rendered_rate_problems(render(*flags)) == [], ok)
+        # An override that drops the flag, or its value, leaves the gateway without a limit.
+        self.assertTrue(dc.rendered_rate_problems(render()))
+        self.assertTrue(dc.rendered_rate_problems(render("--max-rate-per-mb")))
+        self.assertTrue(dc.rendered_rate_problems({"services": {"decdn-gateway": {"command": None}}}))
+        self.assertEqual(dc.rendered_rate_problems({"services": {}}), [])
+
+    def test_check_refuses_a_gateway_without_a_price_limit(self) -> None:
+        rendered = {"services": {"decdn-gateway": {"command": ["gateway", "--max-rate-per-mb", "0"]}}}
+        project = dc.Project({"COMPOSE_PROFILES": "gateway"})
+        with (
+            mock.patch.object(dc, "require_root"),
+            mock.patch.object(dc, "problems", return_value=[]),
+            mock.patch.object(dc, "removed_containers", return_value=[]),
+            mock.patch.object(dc, "check_ports", return_value=[]),
+            mock.patch.object(dc, "compose", return_value=mock.Mock(stdout=json.dumps(rendered))),
+            self.assertRaisesRegex(dc.Refused, "DECDN_GATEWAY_MAX_RATE_PER_MB"),
+        ):
+            dc.check(project=project)
+
     def test_it_needs_the_node_image_digest(self) -> None:
         project = dc.Project({"COMPOSE_PROFILES": "gateway", "DECDN_GATEWAY_DOMAIN": "gw.decdn.org"})
         with (

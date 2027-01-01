@@ -695,7 +695,7 @@ iroh ones ([Security notes](#security-notes)).
    `${DECDN_GATEWAY_RPC_URL}`, so the URL stays in the root-only file. Fund the
    wallet's address with USDC (at least the working deposit, 10 USDC) and ETH for
    gas. Set `DECDN_GATEWAY_ALLOWANCE_BYTES_PER_DAY` in `.env` to what you will pay
-   for.
+   for. The gateway uses no node that asks more than `DECDN_GATEWAY_MAX_RATE_PER_MB`.
 
 3. **Your TLS proxy.** Point `<domain>` and `*.<domain>` at the host, and terminate
    TLS for both in a proxy of your own that forwards to `http://127.0.0.1:8484`. It

@@ -66,6 +66,12 @@ decdn_gateway_allowance_bytes_per_day: 1GiB
 # place of the shared one: {7: 20GiB}. Namespace ids are decimal, never 0.
 decdn_gateway_namespace_allowances: {}
 
+# --- Price limit ----------------------------------------------------------------------
+# The highest price the gateway pays a node, in USDC base units (1e-6 USDC) per MiB,
+# 1 to 1000. 20 is about 0.02 USDC per GB, twice a node's default rate. A node that
+# quotes more is not used. 1000, the protocol's maximum, accepts any price.
+decdn_gateway_max_rate_per_mb: 20
+
 # --- Chain ----------------------------------------------------------------------------
 # The chain the gateway pays on and checks namespace owners against. With a network
 # profile every address comes from upstream's deployment manifest, mirrored into

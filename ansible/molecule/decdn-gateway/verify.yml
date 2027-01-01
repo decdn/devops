@@ -115,6 +115,7 @@
           - "'--metrics-listen 127.0.0.1:9094' in _gw_unit.stdout"
           - "'--allowance 7=20GiB' in _gw_unit.stdout"
           - "'--allowance-bytes-per-day 2GiB' in _gw_unit.stdout"
+          - "'--max-rate-per-mb 20 ' in _gw_unit.stdout"
           - "'Environment=DECDN_KEYSTORE_PASSWORD_FILE=/etc/decdn-gateway/keystore.password' in _gw_unit.stdout"
           - "'molecule-key' not in _gw_unit.stdout"
         fail_msg: "{{ _gw_unit.stdout }}"

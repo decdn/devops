@@ -264,6 +264,32 @@
             decdn_rejected: "{{ decdn_rejected + ['allowance-space'] }}"
           when: ansible_failed_task.name == "Validate the allowances"
 
+    - name: "Case rate-zero — a price limit of 0"
+      block:
+        - name: Run decdn_gateway with a price limit of 0
+          ansible.builtin.include_role:
+            name: decdn_gateway
+          vars:
+            decdn_gateway_max_rate_per_mb: 0
+      rescue:
+        - name: Record rate-zero rejection (only if its assert failed)
+          ansible.builtin.set_fact:
+            decdn_rejected: "{{ decdn_rejected + ['rate-zero'] }}"
+          when: ansible_failed_task.name == "Validate the price limit"
+
+    - name: "Case rate-high — a price limit of 1001"
+      block:
+        - name: Run decdn_gateway with a price limit of 1001
+          ansible.builtin.include_role:
+            name: decdn_gateway
+          vars:
+            decdn_gateway_max_rate_per_mb: 1001
+      rescue:
+        - name: Record rate-high rejection (only if its assert failed)
+          ansible.builtin.set_fact:
+            decdn_rejected: "{{ decdn_rejected + ['rate-high'] }}"
+          when: ansible_failed_task.name == "Validate the price limit"
+
     - name: "Case ns-zero — namespace 0"
       block:
         - name: Run decdn_gateway with namespace 0
@@ -611,6 +637,8 @@
           - data-nested
           - allowance-unit
           - allowance-space
+          - rate-zero
+          - rate-high
           - ns-zero
           - ns-leading-zero
           - ns-size
